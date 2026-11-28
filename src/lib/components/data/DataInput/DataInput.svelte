@@ -6,6 +6,7 @@
 	import { getDB, getUniqueViolationMessage, updateFieldById } from '$lib/db';
 	import { focusNextField } from '$lib/browser';
 	import { OptimisticValue } from '$lib/state';
+	import { formatDecimal, stepNumber } from '$lib/utils';
 
 	const {
 		tableName,
@@ -14,6 +15,8 @@
 		value,
 		rowId,
 		type = 'text',
+		arrowSteps,
+		decimals,
 		...restProps
 	}: Omit<HTMLInputAttributes, 'value'> & IDataInputSnippetProps = $props();
 
@@ -26,11 +29,9 @@
 	let error = $state('');
 	let inputComponent = $state<HTMLInputElement | null>(null);
 
-	const validateValue = (e: Event & { currentTarget: EventTarget & HTMLInputElement }) => {
+	const validate = (newValue: string) => {
 		try {
-			validationSchema?.shape[name].parse(
-				type === 'number' ? Number(e.currentTarget.value) : e.currentTarget.value
-			);
+			validationSchema?.shape[name].parse(type === 'number' ? Number(newValue) : newValue);
 			error = '';
 		} catch (err) {
 			if (err instanceof ZodError) {
@@ -42,6 +43,13 @@
 	const commit = async () => {
 		if (error) {
 			return;
+		}
+
+		// Only a draft gets the scale: setting the shown value would start a draft without an edit
+		const scaled = decimals === undefined ? text.value : formatDecimal(text.value, decimals);
+
+		if (scaled !== text.value) {
+			text.value = scaled;
 		}
 
 		try {
@@ -60,7 +68,21 @@
 		}
 	};
 
+	const step = (e: KeyboardEvent, steps: NonNullable<typeof arrowSteps>) => {
+		const delta = (e.shiftKey ? steps.shiftStep : steps.step) * (e.key === 'ArrowUp' ? 1 : -1);
+		const number = stepNumber({ value: Number(text.value), delta, min: steps.min, max: steps.max });
+		const newValue = decimals === undefined ? String(number) : formatDecimal(number, decimals);
+
+		e.preventDefault();
+		text.value = newValue;
+		validate(newValue);
+	};
+
 	const handleKeyDown = (e: KeyboardEvent) => {
+		if (arrowSteps && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+			step(e, arrowSteps);
+		}
+
 		if (e.key === 'Enter') {
 			commit();
 			e.preventDefault();
@@ -85,7 +107,7 @@
 			if (tableFocus?.take(rowId, name)) input.focus();
 		}}
 		aria-invalid={error ? 'true' : 'false'}
-		oninput={validateValue}
+		oninput={(e) => validate(e.currentTarget.value)}
 		onblur={commit}
 		inputmode={type === 'number' ? 'decimal' : undefined}
 		autocomplete="off"

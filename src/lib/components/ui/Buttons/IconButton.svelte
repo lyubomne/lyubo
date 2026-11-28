@@ -14,6 +14,7 @@
 <style>
 	/* A printed symbol in the row; it rises as a key under the pointer and sinks when pressed */
 	.icon-button {
+		position: relative;
 		vertical-align: top;
 		display: flex;
 		align-items: center;
@@ -34,6 +35,15 @@
 		&:active {
 			background: var(--color-surface);
 			box-shadow: var(--shadow-key-pressed);
+		}
+	}
+
+	/* Touch target around the symbol, without moving the row */
+	@media (pointer: coarse) {
+		.icon-button::after {
+			content: '';
+			position: absolute;
+			inset: calc((var(--size-24) - var(--size-44)) / 2);
 		}
 	}
 

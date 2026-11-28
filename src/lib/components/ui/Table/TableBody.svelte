@@ -83,6 +83,12 @@
 		padding-inline: var(--space-16);
 	}
 
+	/* A key cell (expand, remove) keeps its key close to the edge: not in the column's inline style,
+	   which the touch rule below could not override */
+	td:has(> :global(.icon-button)) {
+		padding-right: var(--space-4);
+	}
+
 	/* Under the header or under another open record, the line above is already there */
 	tr.expanded:not(:first-child, .expandable-row + *) {
 		box-shadow: inset 0 1px 0 0 var(--color-shadow-1);
@@ -99,6 +105,18 @@
 
 		&:not(:focus-within) {
 			outline: var(--border-2) solid var(--color-white);
+		}
+	}
+
+	/* Room for the 44 px touch areas of the keys (IconButton): a row as tall as one, 20 px between
+	   two keys in a row, 10 px from a key to the table's edge, where the scroll container clips */
+	@media (pointer: coarse) {
+		td {
+			padding-block: calc((var(--size-44) - var(--size-24)) / 2);
+		}
+
+		td:has(> :global(.icon-button)) {
+			padding-inline: calc((var(--size-44) - var(--size-24)) / 2);
 		}
 	}
 

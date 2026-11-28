@@ -2,7 +2,7 @@
 	import type { ICollectionTable, ICollectionTableProps } from './types';
 	import { Button, type ITableColumns, TableExpandButtonSnippet } from '$lib/components/ui';
 	import { validationSchema } from './validationSchema';
-	import { ColumnLimits } from '$lib/constants';
+	import { ColumnLimits, RatingRange } from '$lib/constants';
 	import { createTagsSelectorRenderer } from '$lib/entities/TagsSelector';
 	import {
 		DataTable,
@@ -66,6 +66,9 @@
 			...createDataInputRenderer({
 				validationSchema,
 				type: 'number',
+				arrowSteps: { step: 1, shiftStep: 0.1, ...RatingRange },
+				// `numeric(3, 1)`
+				decimals: 1,
 				tableName: 'lyubo'
 			}),
 			width: 72
@@ -123,17 +126,11 @@
 		{
 			name: 'expand',
 			renderer: TableExpandButtonSnippet,
-			style: {
-				paddingRight: 'var(--space-4)'
-			},
 			width: 36
 		},
 		{
 			name: 'remove',
 			...createDataRemoveButtonRenderer({ tableName: 'lyubo' }),
-			style: {
-				paddingRight: 'var(--space-4)'
-			},
 			expandableRows: [
 				null,
 				[

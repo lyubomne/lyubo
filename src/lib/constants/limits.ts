@@ -10,3 +10,6 @@ export const ColumnLimits = {
 	lyubo: { name: 200, review: 20_000 },
 	tags: { name: 50 }
 } as const;
+
+// The range of `lyubo.rating`, the same as the `lyubo_rating_range` CHECK in `neon/schema.sql`
+export const RatingRange = { min: 0, max: 10 } as const;

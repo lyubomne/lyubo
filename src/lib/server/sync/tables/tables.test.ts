@@ -3,7 +3,12 @@ import { identifier } from '@electric-sql/pglite/template';
 import type { PGliteWithLive } from '@electric-sql/pglite/live';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { COLLECTION_SORT_COLUMNS, ColumnLimits, SORT_DIRECTIONS } from '$lib/constants';
+import {
+	COLLECTION_SORT_COLUMNS,
+	ColumnLimits,
+	RatingRange,
+	SORT_DIRECTIONS
+} from '$lib/constants';
 import { SYNCED_TABLES } from '$lib/db';
 import { SERVER_SCHEMA } from '$lib/server/testing';
 import { COLLECTION_ID, createLocalDB } from '$lib/testing';
@@ -112,11 +117,12 @@ describe('synced table contract', () => {
 			}
 		);
 
+		// The client validates and steps the rating within RatingRange
 		it.each([
-			{ rating: -0.1, isAccepted: false },
-			{ rating: 0, isAccepted: true },
-			{ rating: 10, isAccepted: true },
-			{ rating: 10.1, isAccepted: false }
+			{ rating: RatingRange.min - 0.1, isAccepted: false },
+			{ rating: RatingRange.min, isAccepted: true },
+			{ rating: RatingRange.max, isAccepted: true },
+			{ rating: RatingRange.max + 0.1, isAccepted: false }
 		])('accepts lyubo.rating $rating: $isAccepted', async ({ rating, isAccepted }) => {
 			const result = insert('lyubo', 'rating', rating);
 

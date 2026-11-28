@@ -64,6 +64,10 @@
 		margin: 0;
 	}
 
+	input[type='number'] {
+		font-variant-numeric: tabular-nums;
+	}
+
 	input {
 		width: 100%;
 		box-sizing: border-box;
