@@ -34,3 +34,11 @@ export type WithElementRef<T, U extends HTMLElement = HTMLElement> = T & { ref?:
 export type Breakpoint = keyof typeof Breakpoints | typeof FullWidthBreakpoint;
 
 export type TSortDirection = (typeof SORT_DIRECTIONS)[number];
+
+export type TSyncStatus = 'synced' | 'pending' | 'offline';
+
+// A value that can be read and watched, but not set, by its holder
+export interface IObservable<T> {
+	readonly value: T;
+	subscribe(listener: (value: T) => void): () => void;
+}

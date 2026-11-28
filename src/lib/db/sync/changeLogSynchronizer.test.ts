@@ -57,6 +57,7 @@ describe('ChangeLogSynchronizer', () => {
 		await synchronizer.stop();
 		await db.close();
 		request.mockReset();
+		vi.restoreAllMocks();
 	});
 
 	describe('process', () => {
@@ -235,6 +236,70 @@ describe('ChangeLogSynchronizer', () => {
 		});
 	});
 
+	describe('hasPendingChanges', () => {
+		let reports: boolean[];
+
+		const insertRecord = () =>
+			db.sql`INSERT INTO lyubo (id, collection_id, name) VALUES (${LYUBO_ID}, ${COLLECTION_ID}, 'a')`;
+
+		beforeEach(() => {
+			reports = [];
+			synchronizer.hasPendingChanges.subscribe((hasPendingChanges) =>
+				reports.push(hasPendingChanges)
+			);
+		});
+
+		afterEach(() => {
+			vi.useRealTimers();
+		});
+
+		it('reports pending changes until the server accepts them', async () => {
+			await insertRecord();
+			respond(200);
+
+			await synchronizer.process();
+
+			expect(reports).toEqual([true, false]);
+		});
+
+		it('reports no pending changes once a rejection rolled them back', async () => {
+			await insertRecord();
+			respond(400);
+
+			await synchronizer.process();
+
+			expect(reports).toEqual([true, false]);
+		});
+
+		it('keeps reporting pending changes while the server fails', async () => {
+			vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+			await insertRecord();
+			respond(500, 500);
+
+			void synchronizer.process();
+			await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(1), { interval: 0 });
+			await vi.advanceTimersByTimeAsync(1_000);
+			await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(2), { interval: 0 });
+
+			expect(reports).toEqual([true]);
+		});
+
+		it('reports nothing when the log is empty', async () => {
+			await synchronizer.process();
+
+			expect(reports).toEqual([]);
+		});
+
+		it('reports a change logged after it started', async () => {
+			await synchronizer.start();
+			respond(200);
+
+			await insertRecord();
+
+			await vi.waitFor(() => expect(reports).toEqual([true, false]));
+		});
+	});
+
 	describe('start', () => {
 		it('sends changes that are logged after it started', async () => {
 			await synchronizer.start();
@@ -249,6 +314,39 @@ describe('ChangeLogSynchronizer', () => {
 				expect.any(Array),
 				expect.any(AbortSignal)
 			);
+		});
+
+		it('sends changes again after its first pass failed', async () => {
+			vi.spyOn(console, 'error').mockImplementation(() => {});
+			await db.sql`ALTER TABLE changes RENAME TO changes_gone`;
+			await synchronizer.start();
+			await vi.waitFor(() => expect(console.error).toHaveBeenCalledOnce());
+			await db.sql`ALTER TABLE changes_gone RENAME TO changes`;
+			respond(200);
+
+			await db.sql`INSERT INTO lyubo (id, collection_id, name) VALUES (${LYUBO_ID}, ${COLLECTION_ID}, 'a')`;
+
+			await vi.waitFor(() => expect(request).toHaveBeenCalledOnce());
+		});
+
+		it('sends a change logged during its first pass after that pass, not alongside it', async () => {
+			await db.sql`INSERT INTO lyubo (id, collection_id, name) VALUES (${LYUBO_ID}, ${COLLECTION_ID}, 'a')`;
+			let acceptFirst = () => {};
+			request.mockImplementationOnce(
+				() => new Promise((resolve) => (acceptFirst = () => resolve(new Response(null))))
+			);
+			respond(200);
+			await synchronizer.start();
+			await vi.waitFor(() => expect(request).toHaveBeenCalledOnce());
+
+			await db.sql`INSERT INTO tags (id, collection_id, name) VALUES (${TAG_ID}, ${COLLECTION_ID}, 'b')`;
+			// Queued behind the notification of the insert and anything it started
+			await db.sql`SELECT 1`;
+			expect(request).toHaveBeenCalledOnce();
+
+			acceptFirst();
+			await vi.waitFor(async () => expect(await readChangeLog(db)).toHaveLength(0));
+			expect(sentChanges()).toEqual([1, 1]);
 		});
 	});
 });

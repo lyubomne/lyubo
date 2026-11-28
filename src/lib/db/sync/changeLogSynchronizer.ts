@@ -3,6 +3,8 @@ import { identifier } from '@electric-sql/pglite/template';
 
 import api from '$lib/api/client.js';
 import { MAX_SYNC_REQUEST_BYTES, MAX_SYNC_REQUEST_CHANGES } from '$lib/constants';
+import type { IObservable } from '$lib/types';
+import { ObservableValue } from '$lib/utils';
 import { SYNCED_TABLES } from './tables';
 
 type Change = {
@@ -91,6 +93,8 @@ export class ChangeLogSynchronizer {
 	#abortController?: AbortController;
 	#unsubscribe?: () => Promise<void>;
 
+	#hasPendingChanges = new ObservableValue(false);
+
 	constructor(db: PGliteWithLive, position = 0) {
 		this.#db = db;
 		this.#position = position;
@@ -103,7 +107,8 @@ export class ChangeLogSynchronizer {
 		this.#abortController = new AbortController();
 		this.#unsubscribe = await this.#db.listen('changes', this.handle.bind(this));
 
-		this.process();
+		// A change logged during this first pass must wait for it, not start a second loop
+		void this.#run();
 	}
 
 	/*
@@ -111,15 +116,30 @@ export class ChangeLogSynchronizer {
 	 * so we can process them straightaway on the next loop.
 	 */
 	async handle(): Promise<void> {
+		this.#hasPendingChanges.set(true);
+
 		if (this.#status === 'processing') {
 			this.#hasChangedWhileProcessing = true;
 
 			return;
 		}
 
+		void this.#run();
+	}
+
+	/*
+	 * One processing loop. A failure (a PGlite error) ends it as idle, so the next notification
+	 * starts a new one; otherwise the log would never be sent again.
+	 */
+	async #run(): Promise<void> {
 		this.#status = 'processing';
 
-		this.process();
+		try {
+			await this.process();
+		} catch (err) {
+			console.error(err);
+			this.#status = 'idle';
+		}
 	}
 
 	// Process the changes by fetching them and posting them to the server, one batch at a time.
@@ -129,6 +149,8 @@ export class ChangeLogSynchronizer {
 
 		const changes = await this.query();
 		const batch = takeBatch(changes);
+
+		this.#hasPendingChanges.set(changes.length > 0);
 
 		if (batch.length) {
 			const result: SendResult = await this.send(batch);
@@ -159,7 +181,14 @@ export class ChangeLogSynchronizer {
 			return await this.process();
 		}
 
+		// Still set when a stop ended the loop with changes left to send
+		this.#hasPendingChanges.set(this.#hasChangedWhileProcessing);
 		this.#status = 'idle';
+	}
+
+	// Whether the log holds changes the server has not accepted yet
+	get hasPendingChanges(): IObservable<boolean> {
+		return this.#hasPendingChanges;
 	}
 
 	/*

@@ -2,7 +2,7 @@
 	import { query } from '@electric-sql/pglite/template';
 	import { tick } from 'svelte';
 	import type { TNillable } from '$lib/types';
-	import { Button, PlusIcon, ThemeMenu } from '$lib/components/ui';
+	import { Button, PlusIcon, SyncIndicator, ThemeMenu } from '$lib/components/ui';
 	import { LiveDB, getDB } from '$lib/db';
 	import {
 		CollectionPanel,
@@ -131,6 +131,9 @@
 					New collection
 				</Button>
 				<ThemeMenu />
+				{#if dbStore.syncStatus}
+					<SyncIndicator status={dbStore.syncStatus.current} />
+				{/if}
 			</div>
 
 			<div

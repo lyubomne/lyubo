@@ -3,6 +3,7 @@ export * from './DatePicker';
 export * from './Icons';
 export * from './Input';
 export * from './SortIndicator';
+export * from './SyncIndicator';
 export * from './TextArea';
 export * from './Table';
 export * from './Menu';

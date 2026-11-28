@@ -11,6 +11,8 @@ import type { PGliteWithLive } from '@electric-sql/pglite/live';
 import { identifier } from '@electric-sql/pglite/template';
 
 import api from '$lib/api/client';
+import type { IObservable } from '$lib/types';
+import { ObservableValue } from '$lib/utils';
 
 type TRow = Record<string, unknown>;
 
@@ -45,6 +47,8 @@ export class RealtimeSync {
 	#cleanups: (() => void)[] = [];
 	#restartTimer?: ReturnType<typeof setTimeout>;
 	#isStopped = false;
+	#liveTables = new Set<string>();
+	#isLive = new ObservableValue(false);
 
 	constructor(db: PGliteWithLive, tables: ISyncedTable[]) {
 		this.#db = db;
@@ -95,12 +99,44 @@ export class RealtimeSync {
 		// A `remove` carries only the opaque rowId, so remember each row's primary key
 		const keys = new Map<string, TRow>();
 		let queue = Promise.resolve();
+		// A failed write leaves `<table>_synced` behind until the next whole result (`rows`)
+		let hasFailedWrite = false;
+		// Writes still queued after a restart must not mark the new subscription's table
+		let isActive = true;
+
+		// Checked in the queue: Realtime is live once it sent the updates, the table once they landed
+		const updateTableLive = () => {
+			if (isActive) {
+				this.#setTableLive(
+					table.table,
+					!hasFailedWrite && subscription.getState().status === 'live'
+				);
+			}
+		};
 
 		subscription.onUpdate((update) => {
-			queue = queue.then(() => this.apply(table, keys, update)).catch((err) => console.error(err));
+			queue = queue
+				.then(() => this.apply(table, keys, update))
+				.then(
+					() => {
+						hasFailedWrite &&= update.type !== 'rows';
+					},
+					(err) => {
+						console.error(err);
+						hasFailedWrite = true;
+					}
+				)
+				.then(updateTableLive)
+				.catch((err) => console.error(err));
 		});
 
-		subscription.onStateChange((state) => {
+		const stopWatchingState = subscription.onStateChange((state) => {
+			if (state.status === 'live') {
+				queue = queue.then(updateTableLive).catch((err) => console.error(err));
+			} else {
+				this.#setTableLive(table.table, false);
+			}
+
 			if (state.status === 'error') {
 				console.error(state.error);
 				this.scheduleRestart();
@@ -110,6 +146,8 @@ export class RealtimeSync {
 		const stopRenewing = this.renewBeforeExpiry(subscription, sealed, table);
 
 		this.#cleanups.push(() => {
+			isActive = false;
+			stopWatchingState();
 			stopRenewing();
 			subscription.unsubscribe();
 		});
@@ -255,6 +293,27 @@ export class RealtimeSync {
 		this.#cleanups = [];
 		this.#client?.close();
 		this.#client = undefined;
+		this.#liveTables.clear();
+		this.#updateIsLive();
+	}
+
+	// Whether every table's live query is connected and its updates are written to PGlite
+	get isLive(): IObservable<boolean> {
+		return this.#isLive;
+	}
+
+	#setTableLive(table: string, isLive: boolean): void {
+		if (isLive) {
+			this.#liveTables.add(table);
+		} else {
+			this.#liveTables.delete(table);
+		}
+
+		this.#updateIsLive();
+	}
+
+	#updateIsLive(): void {
+		this.#isLive.set(this.#liveTables.size === this.#tables.length);
 	}
 
 	/*

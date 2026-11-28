@@ -187,6 +187,7 @@ describe('RealtimeSync', () => {
 							return () => {};
 						},
 						onStateChange: () => () => {},
+						getState: () => ({ status: 'live' }),
 						renew: vi.fn().mockResolvedValue(undefined),
 						unsubscribe: vi.fn()
 					}),
@@ -369,6 +370,135 @@ describe('RealtimeSync', () => {
 			await vi.advanceTimersByTimeAsync(10_000);
 
 			expect(createRealtimeClient).toHaveBeenCalledOnce();
+		});
+	});
+
+	describe('isLive', () => {
+		let db: PGliteWithLive;
+		let sync: RealtimeSync;
+		// One entry per client (each start or restart), one subscription per synced table in it
+		let clients: {
+			setState: (status: LiveQueryState['status']) => void;
+			sendUpdate: (update: RawLiveQueryUpdate<TRow>) => void;
+		}[][];
+		let reports: boolean[];
+
+		const setAllLive = (client: number) =>
+			clients[client].forEach((subscription) => subscription.setState('live'));
+		const lyuboSubscription = (client: number) =>
+			clients[client][SYNCED_TABLES.indexOf(LYUBO_TABLE)];
+
+		beforeEach(async () => {
+			vi.useFakeTimers({ now: 0, toFake: ['setTimeout', 'clearTimeout'] });
+			db = await createLocalDB();
+			sync = new RealtimeSync(db, SYNCED_TABLES);
+			vi.spyOn(console, 'error').mockImplementation(() => {});
+			clients = [];
+			reports = [];
+			request.mockImplementation(async () => sealResponse(60_000));
+			vi.mocked(createRealtimeClient).mockImplementation(() => {
+				const subscriptions: (typeof clients)[number] = [];
+
+				clients.push(subscriptions);
+
+				return {
+					subscribe: () => {
+						let state: LiveQueryState = { status: 'connecting', error: undefined };
+						let stateListener = (_state: LiveQueryState) => {};
+						let updateListener = (_update: RawLiveQueryUpdate<TRow>) => {};
+
+						subscriptions.push({
+							setState: (status) => {
+								state = {
+									status,
+									error: status === 'error' ? new Error('lost') : undefined
+								} as LiveQueryState;
+								stateListener(state);
+							},
+							sendUpdate: (update) => updateListener(update)
+						});
+
+						return {
+							onUpdate: (listener: typeof updateListener) => {
+								updateListener = listener;
+
+								return () => {};
+							},
+							onStateChange: (listener: typeof stateListener) => {
+								stateListener = listener;
+
+								return () => {};
+							},
+							getState: () => state,
+							renew: vi.fn().mockResolvedValue(undefined),
+							unsubscribe: vi.fn()
+						};
+					},
+					close: vi.fn()
+				} as unknown as RealtimeClient;
+			});
+			sync.isLive.subscribe((isLive) => reports.push(isLive));
+			await sync.start();
+		});
+
+		afterEach(async () => {
+			sync.stop();
+			await db.close();
+		});
+
+		it('is live once every table is live', async () => {
+			clients[0].slice(1).forEach((subscription) => subscription.setState('live'));
+			clients[0][0].setState('live');
+			expect(reports).toEqual([]);
+
+			await vi.waitFor(() => expect(reports).toEqual([true]));
+		});
+
+		it('is not live before the updates that came first are written', async () => {
+			const apply = sync.apply.bind(sync);
+			let isWritten = false;
+			const isWrittenWhenLive: boolean[] = [];
+			vi.spyOn(sync, 'apply').mockImplementation(async (...args) => {
+				await apply(...args);
+				isWritten = true;
+			});
+			sync.isLive.subscribe((isLive) => isLive && isWrittenWhenLive.push(isWritten));
+
+			lyuboSubscription(0).sendUpdate(rows(['r1', serverLyubo()]));
+			setAllLive(0);
+
+			await vi.waitFor(() => expect(isWrittenWhenLive).toEqual([true]));
+		});
+
+		it('is not live while a table reconnects', async () => {
+			setAllLive(0);
+			await vi.waitFor(() => expect(reports).toEqual([true]));
+
+			clients[0][0].setState('connecting');
+
+			expect(reports).toEqual([true, false]);
+		});
+
+		it('is not live after a failed write, until a whole result is written', async () => {
+			setAllLive(0);
+			await vi.waitFor(() => expect(reports).toEqual([true]));
+
+			lyuboSubscription(0).sendUpdate(rows(['r1', { id: 'not a uuid' }]));
+			await vi.waitFor(() => expect(reports).toEqual([true, false]));
+
+			lyuboSubscription(0).sendUpdate(rows(['r1', serverLyubo()]));
+			await vi.waitFor(() => expect(reports).toEqual([true, false, true]));
+		});
+
+		it('is not live when a subscription fails, and live again after the restart', async () => {
+			setAllLive(0);
+			await vi.waitFor(() => expect(reports).toEqual([true]));
+
+			clients[0][0].setState('error');
+			await vi.advanceTimersByTimeAsync(5_000);
+			setAllLive(1);
+
+			await vi.waitFor(() => expect(reports).toEqual([true, false, true]));
 		});
 	});
 });
