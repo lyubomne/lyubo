@@ -255,6 +255,13 @@
 				padding-inline: var(--space-4);
 				border-radius: var(--radius-4);
 				font-variant-numeric: tabular-nums;
+				/* The rim its row asks for (TableBody). A segment is as tall as the field: with focus
+				   inside, the edge would cover its ring */
+				box-shadow: var(--field-rim, none);
+
+				&:not(:focus-within) {
+					outline: var(--field-edge, none);
+				}
 			}
 
 			[data-date-field-segment] {

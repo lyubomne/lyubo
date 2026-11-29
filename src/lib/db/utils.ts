@@ -78,6 +78,20 @@ export const unassignRelation = ({
   `;
 };
 
-// The message of a write the local schema rejected as a duplicate (SQLSTATE 23505), to show it
-export const getUniqueViolationMessage = (err: unknown): string | undefined =>
-	err instanceof Error && 'code' in err && err.code === '23505' ? err.message : undefined;
+// SQLSTATE of a local check whose message is written for the user (`tags_assert_unique_name`)
+export const USER_ERROR_CODE = 'LY001';
+
+/*
+ * Returns the message to show for a failed local write, and logs a failure the user cannot fix to
+ * the console. A local check (`USER_ERROR_CODE`) says why in its own words; anything else gets a
+ * general message, naming the `subject` when the error is not shown at its field.
+ */
+export const reportWriteError = (err: unknown, subject?: string): string => {
+	if (err instanceof Error && 'code' in err && err.code === USER_ERROR_CODE) {
+		return err.message;
+	}
+
+	console.error(err);
+
+	return subject ? `Could not save ${subject}. Try again.` : 'Could not save. Try again.';
+};

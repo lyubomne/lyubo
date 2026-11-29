@@ -94,6 +94,7 @@ export class ChangeLogSynchronizer {
 	#unsubscribe?: () => Promise<void>;
 
 	#hasPendingChanges = new ObservableValue(false);
+	#rollbackListeners = new Set<() => void>();
 
 	constructor(db: PGliteWithLive, position = 0) {
 		this.#db = db;
@@ -167,6 +168,15 @@ export class ChangeLogSynchronizer {
 					this.#retryCount = 0;
 					await this.rollback();
 
+					// A failing listener must not end the loop with changes left to send
+					for (const listener of this.#rollbackListeners) {
+						try {
+							listener();
+						} catch (err) {
+							console.error(err);
+						}
+					}
+
 					break;
 
 				case 'retry':
@@ -189,6 +199,15 @@ export class ChangeLogSynchronizer {
 	// Whether the log holds changes the server has not accepted yet
 	get hasPendingChanges(): IObservable<boolean> {
 		return this.#hasPendingChanges;
+	}
+
+	// Called after a rejection rolled back the local writes, to tell the user what was undone
+	onRollback(listener: () => void): () => void {
+		this.#rollbackListeners.add(listener);
+
+		return () => {
+			this.#rollbackListeners.delete(listener);
+		};
 	}
 
 	/*

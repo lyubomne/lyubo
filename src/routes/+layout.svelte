@@ -1,11 +1,15 @@
 <script lang="ts">
 	import '../app.css';
+	import { Notices, setNotices } from '$lib/components/ui';
 	import { setDB } from '$lib/db';
 	import { onMount } from 'svelte';
 
 	let { children } = $props();
 
-	const dbStore = setDB();
+	const notices = setNotices();
+	const dbStore = setDB({
+		onRollback: () => notices.add('The server refused a change. Edits not yet sent were undone.')
+	});
 
 	onMount(() => {
 		void dbStore.loadPGlite();
@@ -19,6 +23,8 @@
 		{@render children()}
 	{/if}
 </div>
+
+<Notices />
 
 <style>
 	.main {

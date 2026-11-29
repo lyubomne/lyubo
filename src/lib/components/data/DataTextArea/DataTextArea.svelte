@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { ZodError } from 'zod';
 	import type { HTMLTextareaAttributes } from 'svelte/elements';
 	import type { IDataTextAreaSnippetProps } from './types';
 	import { TextArea, getTableFocus } from '$lib/components/ui';
-	import { getDB, updateFieldById } from '$lib/db';
+	import { getDB, reportWriteError, updateFieldById } from '$lib/db';
 	import { focusNextField, isTextField } from '$lib/browser';
 	import { OptimisticValue } from '$lib/state';
+	import { getValidationMessage } from '$lib/utils';
 
 	const {
 		tableName,
@@ -23,15 +23,8 @@
 	let error = $state('');
 	let textArea = $state<HTMLTextAreaElement | null>(null);
 
-	const validateValue = (e: Event & { currentTarget: EventTarget & HTMLTextAreaElement }) => {
-		try {
-			validationSchema?.shape[name].parse(e.currentTarget.value);
-			error = '';
-		} catch (err) {
-			if (err instanceof ZodError) {
-				error = err.issues[0]?.message || 'Invalid value';
-			}
-		}
+	const validate = (newValue: string) => {
+		error = getValidationMessage({ schema: validationSchema?.shape[name], text: newValue });
 	};
 
 	const commit = async () => {
@@ -39,9 +32,13 @@
 			return;
 		}
 
-		await text.save((newValue) =>
-			updateFieldById({ db: dbStore.db, name, value: newValue, rowId, tableName })
-		);
+		try {
+			await text.save((newValue) =>
+				updateFieldById({ db: dbStore.db, name, value: newValue, rowId, tableName })
+			);
+		} catch (err) {
+			error = reportWriteError(err);
+		}
 	};
 
 	// Enter is a line break; there is no Ctrl/Cmd+Enter on a phone keyboard, so blur commits too
@@ -69,14 +66,17 @@
 		{@attach (field) => {
 			if (tableFocus?.take(rowId, name)) field.focus();
 		}}
-		aria-invalid={error ? 'true' : 'false'}
-		oninput={validateValue}
+		{error}
+		oninput={(e) => validate(e.currentTarget.value)}
 		onblur={commit}
 		onkeydown={handleKeyDown}
 		autocomplete="off"
 		{...restProps}
 	/>
-	{#if error}
-		<div class="error" role="alert">{error}</div>
-	{/if}
 </div>
+
+<style>
+	.data-text-area {
+		position: relative;
+	}
+</style>

@@ -11,12 +11,22 @@ import { ChangeLogSynchronizer, RealtimeSync, SYNCED_TABLES, SyncStatus } from '
 // The new database fills itself from Neon Realtime; unsent local changes in the old one are lost
 const DATA_DIR = 'idb://lyubo-pg18';
 
+interface IDBStoreOptions {
+	// The server refused a change and every unsent local write was undone
+	onRollback?: () => void;
+}
+
 class DBStore {
 	db: TNillable<PGliteWithLive> = $state();
 	syncStatus: TNillable<SyncStatus> = $state.raw();
 
 	#changeLogSynchronizer?: ChangeLogSynchronizer;
 	#realtimeSync?: RealtimeSync;
+	#onRollback?: () => void;
+
+	constructor({ onRollback }: IDBStoreOptions = {}) {
+		this.#onRollback = onRollback;
+	}
 
 	async loadPGlite() {
 		const pglite: PGliteWithLive = await PGlite.create(DATA_DIR, {
@@ -30,6 +40,10 @@ class DBStore {
 
 		const changeLogSynchronizer = new ChangeLogSynchronizer(pglite);
 		const realtimeSync = new RealtimeSync(pglite, SYNCED_TABLES);
+
+		if (this.#onRollback) {
+			changeLogSynchronizer.onRollback(this.#onRollback);
+		}
 
 		this.#changeLogSynchronizer = changeLogSynchronizer;
 		this.#realtimeSync = realtimeSync;
@@ -52,5 +66,5 @@ class DBStore {
 
 const DB_KEY = Symbol('db');
 
-export const setDB = () => setContext(DB_KEY, new DBStore());
+export const setDB = (options?: IDBStoreOptions) => setContext(DB_KEY, new DBStore(options));
 export const getDB = () => getContext<ReturnType<typeof setDB>>(DB_KEY);

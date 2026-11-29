@@ -4,6 +4,7 @@ import { identifier } from '@electric-sql/pglite/template';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { LOCAL_SCHEMA_VERSION, applyLocalSchema } from '.';
+import { USER_ERROR_CODE } from '../utils';
 
 import {
 	COLLECTION_ID,
@@ -201,7 +202,7 @@ describe('local schema', () => {
 				INSERT INTO tags (id, collection_id, name) VALUES (${OTHER_TAG_ID}, ${COLLECTION_ID}, 'drama')
 			`;
 
-			await expect(insert).rejects.toMatchObject({ code: '23505' });
+			await expect(insert).rejects.toMatchObject({ code: USER_ERROR_CODE });
 			expect(await readChangeLog(db)).toEqual([]);
 		});
 
@@ -224,7 +225,7 @@ describe('local schema', () => {
 
 			const rename = db.sql`UPDATE tags SET name = 'DRAMA' WHERE id = ${OTHER_TAG_ID}`;
 
-			await expect(rename).rejects.toMatchObject({ code: '23505' });
+			await expect(rename).rejects.toMatchObject({ code: USER_ERROR_CODE });
 			expect(await readChangeLog(db)).toEqual([]);
 		});
 

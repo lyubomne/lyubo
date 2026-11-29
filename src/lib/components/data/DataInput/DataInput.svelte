@@ -1,12 +1,11 @@
 <script lang="ts">
-	import { ZodError } from 'zod';
 	import type { IDataInputSnippetProps } from './types';
 	import { Input, getTableFocus } from '$lib/components/ui';
 	import type { HTMLInputAttributes } from 'svelte/elements';
-	import { getDB, getUniqueViolationMessage, updateFieldById } from '$lib/db';
+	import { getDB, reportWriteError, updateFieldById } from '$lib/db';
 	import { focusNextField } from '$lib/browser';
 	import { OptimisticValue } from '$lib/state';
-	import { formatDecimal, stepNumber } from '$lib/utils';
+	import { formatDecimal, getValidationMessage, stepNumber } from '$lib/utils';
 
 	const {
 		tableName,
@@ -24,20 +23,17 @@
 	const tableFocus = getTableFocus();
 
 	const text = new OptimisticValue(() => String(value ?? ''));
-	// `bind:value` on a number input sets a number
-	const setText = (newValue: string | number) => (text.value = String(newValue));
+	// `bind:value` on a number input sets a number, or null when the field is empty
+	const setText = (newValue: string | number | null) => (text.value = String(newValue ?? ''));
 	let error = $state('');
 	let inputComponent = $state<HTMLInputElement | null>(null);
 
 	const validate = (newValue: string) => {
-		try {
-			validationSchema?.shape[name].parse(type === 'number' ? Number(newValue) : newValue);
-			error = '';
-		} catch (err) {
-			if (err instanceof ZodError) {
-				error = err.issues[0]?.message || 'Invalid value';
-			}
-		}
+		error = getValidationMessage({
+			schema: validationSchema?.shape[name],
+			text: newValue,
+			isNumber: type === 'number'
+		});
 	};
 
 	const commit = async () => {
@@ -57,14 +53,7 @@
 				updateFieldById({ db: dbStore.db, name, value: newValue, rowId, tableName })
 			);
 		} catch (err) {
-			// The local schema rejects a duplicate value before it reaches the change log
-			const message = getUniqueViolationMessage(err);
-
-			if (!message) {
-				throw err;
-			}
-
-			error = message;
+			error = reportWriteError(err);
 		}
 	};
 
@@ -106,7 +95,8 @@
 		{@attach (input) => {
 			if (tableFocus?.take(rowId, name)) input.focus();
 		}}
-		aria-invalid={error ? 'true' : 'false'}
+		{error}
+		errorAlign={type === 'number' ? 'end' : 'start'}
 		oninput={(e) => validate(e.currentTarget.value)}
 		onblur={commit}
 		inputmode={type === 'number' ? 'decimal' : undefined}
@@ -115,7 +105,10 @@
 		{type}
 		{...restProps}
 	/>
-	{#if error}
-		<div class="error" role="alert">{error}</div>
-	{/if}
 </div>
+
+<style>
+	.data-input {
+		position: relative;
+	}
+</style>

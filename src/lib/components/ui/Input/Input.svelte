@@ -1,18 +1,18 @@
 <script lang="ts">
-	import type { WithElementRef } from '$lib/types';
-	import type { HTMLInputAttributes } from 'svelte/elements';
+	import { FieldError } from '$lib/components/ui';
+	import type { IInputProps } from './types';
 
 	let {
 		value = $bindable(),
 		ref = $bindable(null),
 		type,
 		handleKeyDown: handleKeyDownOriginal,
+		error,
+		errorAlign,
 		...restProps
-	}: WithElementRef<
-		HTMLInputAttributes & {
-			handleKeyDown?: (e: KeyboardEvent) => void;
-		}
-	> = $props();
+	}: IInputProps = $props();
+
+	const errorId = $props.id();
 
 	// TODO: The input could be improved towards inserting numbers, UX and a11y
 	function restrictNumberInput(e: KeyboardEvent) {
@@ -55,7 +55,18 @@
 	};
 </script>
 
-<input bind:value bind:this={ref} {type} onkeydown={handleKeyDown} {...restProps} />
+<input
+	bind:value
+	bind:this={ref}
+	{type}
+	onkeydown={handleKeyDown}
+	aria-invalid={error ? 'true' : undefined}
+	aria-describedby={error ? errorId : undefined}
+	{...restProps}
+/>
+{#if error}
+	<FieldError id={errorId} message={error} align={errorAlign} />
+{/if}
 
 <style>
 	input[type='number']::-webkit-inner-spin-button,
@@ -73,5 +84,12 @@
 		box-sizing: border-box;
 		border-radius: var(--radius-4);
 		padding-inline: var(--space-8);
+
+		/* The rim its row asks for (TableBody), or the dark one of an invalid field (app.css) */
+		box-shadow: var(--field-rim, none);
+
+		&:not(:focus-visible) {
+			outline: var(--field-edge, none);
+		}
 	}
 </style>

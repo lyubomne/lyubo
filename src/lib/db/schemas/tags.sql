@@ -72,8 +72,9 @@ BEGIN
       collection_id = tag_collection_id
       AND lower(name) = lower(tag_name)
       AND id <> tag_id) THEN
+  -- Its own SQLSTATE: the app shows the message of this code to the user (`USER_ERROR_CODE`)
   RAISE EXCEPTION 'A tag with this name already exists'
-    USING ERRCODE = 'unique_violation';
+    USING ERRCODE = 'LY001';
 END IF;
 END;
 $$

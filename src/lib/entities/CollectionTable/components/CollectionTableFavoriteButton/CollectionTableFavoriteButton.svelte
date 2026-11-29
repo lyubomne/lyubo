@@ -1,12 +1,13 @@
 <script lang="ts">
-	import { getDB, updateFieldById } from '$lib/db';
+	import { getDB, reportWriteError, updateFieldById } from '$lib/db';
 	import type { ICollectionTableFavoriteButtonProps } from './types';
-	import { HeartIcon, IconButton } from '$lib/components/ui';
+	import { HeartIcon, IconButton, getNotices } from '$lib/components/ui';
 	import { OptimisticValue } from '$lib/state';
 
 	const { value: dbIsFavorite, name, rowId }: ICollectionTableFavoriteButtonProps = $props();
 
 	const dbStore = getDB();
+	const notices = getNotices();
 
 	// Fast clicks write faster than the live query answers: toggle from what is shown
 	const isFavorite = new OptimisticValue(() => dbIsFavorite);
@@ -19,7 +20,7 @@
 				!isFavorite.value
 			);
 		} catch (err) {
-			console.error(err);
+			notices.add(reportWriteError(err, 'the favorite'));
 		}
 	};
 </script>

@@ -1,12 +1,13 @@
 <script lang="ts">
 	import type { ICollectionTableDatePickerProps } from './types';
-	import { getDB, updateFieldById } from '$lib/db';
-	import { DatePicker } from '$lib/components/ui';
+	import { getDB, reportWriteError, updateFieldById } from '$lib/db';
+	import { DatePicker, getNotices } from '$lib/components/ui';
 	import { OptimisticValue } from '$lib/state';
 
 	const { value, name, rowId }: ICollectionTableDatePickerProps = $props();
 
 	const dbStore = getDB();
+	const notices = getNotices();
 
 	// The draft holds the digits while they are typed: a live query result does not reset them
 	const date = new OptimisticValue(() => value);
@@ -18,7 +19,7 @@
 				updateFieldById({ db: dbStore.db, name, value: newValue, rowId, tableName: 'lyubo' })
 			);
 		} catch (err) {
-			console.error(err);
+			notices.add(reportWriteError(err, 'the date'));
 		}
 	};
 </script>

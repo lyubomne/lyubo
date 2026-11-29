@@ -25,6 +25,9 @@
 	--space-safe-right: env(safe-area-inset-right, 0px);
 	--space-safe-bottom: env(safe-area-inset-bottom, 0px);
 	--space-safe-left: env(safe-area-inset-left, 0px);
+	/* What the Add key takes at the bottom of a phone screen, with 16 px above and below it
+	   (CollectionPanel): the last row and the notices stay above it */
+	--space-add-key-clearance: calc(var(--size-48) + var(--space-32));
 
 	--size-4: 0.25rem;
 	--size-8: 0.5rem;
@@ -226,6 +229,13 @@ button {
 input,
 textarea {
 	cursor: text;
+}
+
+/* A field draws `--field-rim` and `--field-edge` (Input, TextArea, DatePicker); an invalid one
+   shows a dark line, with or without hover or an open row (docs/DESIGN.md §2, Errors) */
+:is(input, textarea)[aria-invalid='true'] {
+	--field-rim: inset 0 0 0 1px var(--color-dark);
+	--field-edge: var(--border-2) solid var(--color-white);
 }
 
 /* Read by screen readers, not shown */

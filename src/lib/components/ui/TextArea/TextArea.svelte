@@ -1,7 +1,16 @@
 <script lang="ts">
+	import { FieldError } from '$lib/components/ui';
 	import type { ITextAreaProps } from './types';
 
-	let { value = $bindable(), ref = $bindable(null), ...restProps }: ITextAreaProps = $props();
+	let {
+		value = $bindable(),
+		ref = $bindable(null),
+		error,
+		errorAlign,
+		...restProps
+	}: ITextAreaProps = $props();
+
+	const errorId = $props.id();
 
 	// Firefox and older Safari lack `field-sizing`: grow to the content height by hand
 	const hasFieldSizing = typeof CSS !== 'undefined' && CSS.supports('field-sizing', 'content');
@@ -19,7 +28,17 @@
 	});
 </script>
 
-<textarea bind:value bind:this={ref} rows="1" {...restProps}></textarea>
+<textarea
+	bind:value
+	bind:this={ref}
+	rows="1"
+	aria-invalid={error ? 'true' : undefined}
+	aria-describedby={error ? errorId : undefined}
+	{...restProps}
+></textarea>
+{#if error}
+	<FieldError id={errorId} message={error} align={errorAlign} />
+{/if}
 
 <style>
 	textarea {
@@ -34,5 +53,12 @@
 		padding-inline: var(--space-8);
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
+
+		/* The rim its row asks for (TableBody), or the dark one of an invalid field (app.css) */
+		box-shadow: var(--field-rim, none);
+
+		&:not(:focus-visible) {
+			outline: var(--field-edge, none);
+		}
 	}
 </style>

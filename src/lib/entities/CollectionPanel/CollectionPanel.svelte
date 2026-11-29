@@ -185,7 +185,7 @@
 
 		/* The last row scrolls out from under the Add key */
 		.collection-panel-table :global(.table-scroll-container) {
-			padding-bottom: calc(var(--size-48) + var(--space-32));
+			padding-bottom: var(--space-add-key-clearance);
 		}
 	}
 </style>

@@ -108,6 +108,17 @@ describe('ChangeLogSynchronizer', () => {
 				expect(await readChangeLog(db)).toHaveLength(0);
 				expect((await db.sql`SELECT 1 FROM lyubo WHERE id = ${LYUBO_ID}`).rows).toHaveLength(1);
 			});
+
+			it('does not tell the rollback listeners', async () => {
+				await insertRows(db, 1);
+				respond(200);
+				const listener = vi.fn();
+				synchronizer.onRollback(listener);
+
+				await synchronizer.process();
+
+				expect(listener).not.toHaveBeenCalled();
+			});
 		});
 
 		describe('when the server rejects the changes', () => {
@@ -126,6 +137,17 @@ describe('ChangeLogSynchronizer', () => {
 				expect((await db.sql`SELECT 1 FROM tags`).rows).toHaveLength(0);
 				expect((await db.sql`SELECT 1 FROM collections`).rows).toHaveLength(0);
 				expect(await readChangeLog(db)).toHaveLength(0);
+			});
+
+			it('tells its rollback listeners', async () => {
+				await insertRows(db, 1);
+				respond(400);
+				const listener = vi.fn();
+				synchronizer.onRollback(listener);
+
+				await synchronizer.process();
+
+				expect(listener).toHaveBeenCalledOnce();
 			});
 		});
 

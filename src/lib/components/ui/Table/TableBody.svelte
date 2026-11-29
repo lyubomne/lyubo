@@ -98,14 +98,10 @@
 		box-shadow: inset 0 -1px 0 0 var(--color-shadow-1);
 	}
 
-	/* A date segment is as tall as its field: with focus inside, the rim would cover its ring */
-	tr:is(.expanded, .expandable-row, :focus-within)
-		:global(:is(input, textarea, [data-date-field-input])) {
-		box-shadow: inset 1px 1px 0 0 var(--color-shadow-1);
-
-		&:not(:focus-within) {
-			outline: var(--border-2) solid var(--color-white);
-		}
+	/* The fields of an open or focused row show their rim (Input, TextArea, DatePicker) */
+	tr:is(.expanded, .expandable-row, :focus-within) {
+		--field-rim: inset 1px 1px 0 0 var(--color-shadow-1);
+		--field-edge: var(--border-2) solid var(--color-white);
 	}
 
 	/* Room for the 44 px touch areas of the keys (IconButton): a row as tall as one, 20 px between
@@ -121,12 +117,9 @@
 	}
 
 	@media (hover: hover) {
-		tr:hover :global(:is(input, textarea, [data-date-field-input])) {
-			box-shadow: inset 1px 1px 0 0 var(--color-shadow-1);
-
-			&:not(:focus-within) {
-				outline: var(--border-2) solid var(--color-white);
-			}
+		tr:hover {
+			--field-rim: inset 1px 1px 0 0 var(--color-shadow-1);
+			--field-edge: var(--border-2) solid var(--color-white);
 		}
 	}
 </style>
