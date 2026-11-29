@@ -1,4 +1,9 @@
-import type { Breakpoints, FullWidthBreakpoint, SORT_DIRECTIONS } from '$lib/constants';
+import type {
+	Breakpoints,
+	DATE_ORDERS,
+	FullWidthBreakpoint,
+	SORT_DIRECTIONS
+} from '$lib/constants';
 
 export type TNillable<T> = T | null | undefined;
 
@@ -34,6 +39,8 @@ export type WithElementRef<T, U extends HTMLElement = HTMLElement> = T & { ref?:
 export type Breakpoint = keyof typeof Breakpoints | typeof FullWidthBreakpoint;
 
 export type TSortDirection = (typeof SORT_DIRECTIONS)[number];
+
+export type TDateOrder = (typeof DATE_ORDERS)[number];
 
 export type TSyncStatus = 'synced' | 'pending' | 'offline';
 

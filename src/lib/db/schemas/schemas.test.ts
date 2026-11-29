@@ -436,6 +436,24 @@ describe('applyLocalSchema', () => {
 		]);
 	});
 
+	it('deletes the collection of an import cut off by a closed tab, logging the delete', async () => {
+		await applyLocalSchema(oldDB);
+		await oldDB.sql`INSERT INTO collections (id, name) VALUES (${COLLECTION_ID}, 'Films')`;
+		await oldDB.sql`INSERT INTO lyubo (id, collection_id) VALUES (${LYUBO_ID}, ${COLLECTION_ID})`;
+		await oldDB.sql`INSERT INTO collection_imports (collection_id) VALUES (${COLLECTION_ID})`;
+
+		await applyLocalSchema(oldDB);
+
+		const { rows: collections } = await oldDB.sql`SELECT id FROM collections`;
+		const { rows: unfinished } = await oldDB.sql`SELECT collection_id FROM collection_imports`;
+		const { rows: log } = await oldDB.sql<{ table_name: string; operation: string }>`
+			SELECT table_name, operation FROM changes ORDER BY id DESC LIMIT 1
+		`;
+		expect(collections).toEqual([]);
+		expect(unfinished).toEqual([]);
+		expect(log).toEqual([{ table_name: 'collections', operation: 'delete' }]);
+	});
+
 	it('keeps the rows of a database of the current version', async () => {
 		await applyLocalSchema(oldDB);
 		await oldDB.sql`SELECT lyubo_synced_upsert(${JSON.stringify([serverLyubo()])}::jsonb)`;

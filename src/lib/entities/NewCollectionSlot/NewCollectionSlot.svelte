@@ -17,7 +17,9 @@
 <style>
 	.new-collection-slot {
 		display: flex;
-		flex: 0 0 min(100%, var(--size-448));
+		/* Fills the column it stands in, above the Import key */
+		flex: 1;
+		align-self: stretch;
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;

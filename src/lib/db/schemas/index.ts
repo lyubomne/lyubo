@@ -7,6 +7,7 @@ import lyuboSchema from './lyubo.sql?raw';
 import tagsSchema from './tags.sql?raw';
 import lyuboTagsSchema from './lyubo_tags.sql?raw';
 import lyuboWithTagsSchema from './lyubo_with_tags.sql?raw';
+import collectionImportsSchema from './collection_imports.sql?raw';
 
 // Local SQL schemas in dependency order. The app and the tests run exactly this list
 export const LOCAL_SCHEMAS = [
@@ -16,7 +17,9 @@ export const LOCAL_SCHEMAS = [
 	lyuboSchema,
 	tagsSchema,
 	lyuboTagsSchema,
-	lyuboWithTagsSchema
+	lyuboWithTagsSchema,
+	// Last: its cleanup deletes through the views above
+	collectionImportsSchema
 ] as const;
 
 // Raise it with every change to LOCAL_SCHEMAS that cannot apply to an existing database, such as

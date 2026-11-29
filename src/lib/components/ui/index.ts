@@ -9,5 +9,6 @@ export * from './SyncIndicator';
 export * from './TextArea';
 export * from './Table';
 export * from './Menu';
+export * from './Select';
 export * from './Notices';
 export * from './ThemeMenu';

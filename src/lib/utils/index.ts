@@ -1,4 +1,5 @@
 export * from './debounce';
+export * from './decodeText';
 export * from './escapeLikePattern';
 export * from './formatDecimal';
 export * from './getFirstLine';
@@ -9,6 +10,9 @@ export * from './isBelowBreakpoint';
 export * from './isLessThanCurrentBreakpoint';
 export * from './maxChars';
 export * from './observableValue';
+export * from './parseDateText';
+export * from './parseDecimalText';
 export * from './stepNumber';
 export * from './styleObjectToString';
 export * from './throttle';
+export * from './toLowerCaseKey';

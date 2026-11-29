@@ -8,3 +8,4 @@ export { default as MagnifyingGlassIcon } from './MagnifyingGlass.svelte';
 export { default as PlusIcon } from './Plus.svelte';
 export { default as TrashIcon } from './Trash.svelte';
 export { default as VerticalDotsSmallIcon } from './VerticalDotsSmall.svelte';
+export { default as UploadSimpleIcon } from './UploadSimple.svelte';

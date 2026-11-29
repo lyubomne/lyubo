@@ -2,16 +2,19 @@
 	import { query } from '@electric-sql/pglite/template';
 	import { tick } from 'svelte';
 	import type { TNillable } from '$lib/types';
-	import { Button, PlusIcon, SyncIndicator, ThemeMenu } from '$lib/components/ui';
+	import { waitForElement } from '$lib/browser';
+	import { Button, PlusIcon, SyncIndicator, ThemeMenu, UploadSimpleIcon } from '$lib/components/ui';
 	import { LiveDB, getDB } from '$lib/db';
 	import {
 		CollectionPanel,
 		UNTITLED_COLLECTION,
 		addCollection,
+		collectionPanelSelector,
 		moveCollection,
 		type ICollectionMoveOffset,
 		type ICollectionSummary
 	} from '$lib/entities/CollectionPanel';
+	import { CollectionImport } from '$lib/entities/CollectionImport';
 	import { NewCollectionSlot } from '$lib/entities/NewCollectionSlot';
 	import { getRovingIndex } from '$lib/utils';
 
@@ -32,6 +35,8 @@
 						c.sort_direction,
 						(SELECT count(*)::integer FROM lyubo l WHERE l.collection_id = c.id) AS record_count
 					FROM collections c
+					-- An import shows its collection once all its records are written
+					WHERE NOT EXISTS (SELECT 1 FROM collection_imports i WHERE i.collection_id = c.id)
 					ORDER BY c.position, c.created_at, c.id
 				`
 			);
@@ -120,13 +125,33 @@
 		};
 		void moveCollection({ db: dbStore.db, collections, id, offset });
 	};
+
+	let isImportOpen = $state(false);
+
+	// The new collection is the last panel: the rack moves to it once it is rendered
+	const showImported = async (id: string) => {
+		const panel = await waitForElement(document, collectionPanelSelector(id));
+
+		panel?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+	};
 </script>
+
+{#snippet ImportButton()}
+	<Button icon={UploadSimpleIcon} iconPosition="start" onclick={() => (isImportOpen = true)}>
+		Import
+	</Button>
+{/snippet}
+
+<CollectionImport bind:open={isImportOpen} onImported={(id) => void showImported(id)} />
 
 <!-- Rendered once the collections are known, so the empty rack does not flash on every start -->
 {#if collectionsDBLive?.hasResult}
 	{#if collections.length === 0}
 		<div class="collections-empty">
-			<NewCollectionSlot />
+			<div class="collections-empty-start">
+				<NewCollectionSlot />
+				{@render ImportButton()}
+			</div>
 			<!-- Without collections there is no bar: the key keeps its corner -->
 			<div class="collections-empty-theme">
 				<ThemeMenu />
@@ -161,6 +186,7 @@
 				>
 					New collection
 				</Button>
+				{@render ImportButton()}
 				<ThemeMenu />
 				{#if dbStore.syncStatus}
 					<SyncIndicator status={dbStore.syncStatus.current} />
@@ -250,6 +276,14 @@
 		justify-content: center;
 		width: 100%;
 		height: 100%;
+	}
+
+	.collections-empty-start {
+		display: flex;
+		flex: 0 0 min(100%, var(--size-448));
+		flex-direction: column;
+		align-items: center;
+		gap: var(--space-8);
 	}
 
 	.collections-empty-theme {
