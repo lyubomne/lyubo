@@ -19,7 +19,7 @@
 
 	const { mainColumns, expandableRowsColumns } = $derived(prepareColumns(columns, width));
 
-	setTableContext(() => ({
+	const tableStore = setTableContext(() => ({
 		columns: mainColumns,
 		data,
 		expandableRowsColumns,
@@ -27,11 +27,19 @@
 		sort,
 		onSortChange
 	}));
+
+	$effect(() => {
+		const rowId = tableStore.focus.rowId;
+
+		if (rowId) {
+			tableStore.virtualRows.reveal(rowId);
+		}
+	});
 </script>
 
 <div class="table" bind:clientWidth={null, setWidth}>
-	<div class="table-scroll-container">
-		<table aria-label={label}>
+	<div class="table-scroll-container" {@attach tableStore.virtualRows.scroller}>
+		<table aria-label={label} aria-rowcount={data.length > 0 ? tableStore.ariaRowCount : undefined}>
 			<TableHead />
 			<TableBody />
 			{#if empty && data.length === 0}
@@ -91,6 +99,8 @@
 		border-radius: inherit;
 		overflow-y: auto;
 		overflow-x: hidden;
+		/* VirtualRows keeps the rows in view in place: the browser's anchoring would move them twice */
+		overflow-anchor: none;
 
 		/* The transparent borders narrow the groove and slider inside the gutter */
 		&::-webkit-scrollbar {

@@ -10,7 +10,7 @@
 </script>
 
 <thead>
-	<tr>
+	<tr aria-rowindex={1}>
 		{#each tableContext.columns as column (column.name)}
 			{@const direction =
 				tableContext.sort?.column === column.name ? tableContext.sort.direction : undefined}

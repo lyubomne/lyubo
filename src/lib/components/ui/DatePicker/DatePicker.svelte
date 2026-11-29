@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { parseDate, type DateValue } from '@internationalized/date';
 	import { DatePicker } from 'bits-ui';
+	import { tick } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import {
 		IconButton,
@@ -121,6 +122,69 @@
 			event.preventDefault();
 		}
 	};
+
+	/*
+	 * Until it is used, the field is its digits as text: a bits-ui date field in every row made a
+	 * table of 1000 records take over ten seconds to render. It becomes the real field when a mouse
+	 * comes over it (before the click), when it gets focus, on a tap, or on a click alone (a screen
+	 * reader), and stays one.
+	 */
+	let isActive = $state(false);
+	const faceDigits = $derived(value.split('-').reverse());
+
+	const activate = async ({ digit, shouldOpen }: { digit?: number; shouldOpen?: boolean }) => {
+		isActive = true;
+		await tick();
+
+		if (digit !== undefined) {
+			const digits = inputRef?.querySelectorAll<HTMLElement>(
+				'[data-segment]:not([data-segment="literal"])'
+			);
+			digits?.[digit < 0 ? digits.length - 1 : digit]?.focus();
+		}
+
+		if (shouldOpen) {
+			open(false);
+		}
+	};
+
+	const handleFacePointerEnter = (event: PointerEvent) => {
+		if (event.pointerType !== 'touch') {
+			void activate({});
+		}
+	};
+
+	/*
+	 * A touch has no hover before it, and a mouse that has not moved since the row appeared neither.
+	 * The mousedown that follows would reach the cell, as the digits replace the face, and take focus
+	 * from the digit: a mouse's pointerdown cancels it
+	 */
+	const handleFacePointerDown = (event: PointerEvent) => {
+		if (event.button !== 0) {
+			return;
+		}
+
+		if (event.pointerType === 'mouse') {
+			event.preventDefault();
+		}
+
+		const digit = (event.target as HTMLElement).closest<HTMLElement>('[data-face-digit]')?.dataset
+			.faceDigit;
+		void activate({
+			digit: isNarrow.current ? undefined : Number(digit ?? 0),
+			shouldOpen: true
+		});
+	};
+
+	// From the field before it Tab lands on the first digit, from the one after it on the last
+	const handleFaceFocus = (event: FocusEvent) => {
+		const from = event.relatedTarget;
+		const isFromAfter =
+			from instanceof Node &&
+			(event.currentTarget as Node).compareDocumentPosition(from) &
+				Node.DOCUMENT_POSITION_FOLLOWING;
+		void activate({ digit: isFromAfter ? -1 : 0 });
+	};
 </script>
 
 {#snippet Calendar()}
@@ -181,95 +245,119 @@
 {/snippet}
 
 <div class="datepicker">
-	<DatePicker.Root
-		weekdayFormat="short"
-		fixedWeeks={true}
-		value={dateValue}
-		onValueChange={handleValueChange}
-		onOpenChangeComplete={handleOpenChangeComplete}
-		locale="en-GB"
-		bind:open={isOpen}
-	>
-		<!-- Names the digits for screen readers: a field in a table cell shows no label -->
-		<DatePicker.Label class="visually-hidden">{label}</DatePicker.Label>
-		<DatePicker.Input
-			bind:ref={inputRef}
-			onpointerdown={() => open(false)}
-			onmousedown={handleMouseDown}
-			onkeydowncapture={handleKeyDownCapture}
-			onkeydown={handleKeyDown}
-			onfocusout={handleFocusOut}
+	{#if isActive}
+		<DatePicker.Root
+			weekdayFormat="short"
+			fixedWeeks={true}
+			value={dateValue}
+			onValueChange={handleValueChange}
+			onOpenChangeComplete={handleOpenChangeComplete}
+			locale="en-GB"
+			bind:open={isOpen}
 		>
-			{#snippet children({ segments })}
-				{#each segments as { part, value }, i (part + i)}
-					{#if part === 'literal'}
-						<DatePicker.Segment {part}>.</DatePicker.Segment>
-					{:else}
-						<DatePicker.Segment {part}>
-							{value}
-						</DatePicker.Segment>
-					{/if}
-				{/each}
-			{/snippet}
-		</DatePicker.Input>
-		<DatePicker.Portal>
-			<div class="datepicker-content">
-				{#if isNarrow.current}
-					<DatePicker.ContentStatic
-						bind:ref={contentRef}
-						class="datepicker-sheet"
-						onOpenAutoFocus={handleOpenAutoFocus}
-						onCloseAutoFocus={handleCloseAutoFocus}
-						onInteractOutside={handleInteractOutside}
-					>
-						{@render Calendar()}
-					</DatePicker.ContentStatic>
-				{:else}
-					<!-- bits-ui reads trapFocus only on mount: mount again when a click or Alt+↓ switches it -->
-					{#key shouldFocusCalendar}
-						<DatePicker.Content
+			<!-- Names the digits for screen readers: a field in a table cell shows no label -->
+			<DatePicker.Label class="visually-hidden">{label}</DatePicker.Label>
+			<DatePicker.Input
+				bind:ref={inputRef}
+				onpointerdown={() => open(false)}
+				onmousedown={handleMouseDown}
+				onkeydowncapture={handleKeyDownCapture}
+				onkeydown={handleKeyDown}
+				onfocusout={handleFocusOut}
+			>
+				{#snippet children({ segments })}
+					{#each segments as { part, value }, i (part + i)}
+						{#if part === 'literal'}
+							<DatePicker.Segment {part}>.</DatePicker.Segment>
+						{:else}
+							<DatePicker.Segment {part}>
+								{value}
+							</DatePicker.Segment>
+						{/if}
+					{/each}
+				{/snippet}
+			</DatePicker.Input>
+			<DatePicker.Portal>
+				<div class="datepicker-content">
+					{#if isNarrow.current}
+						<DatePicker.ContentStatic
 							bind:ref={contentRef}
-							sideOffset={6}
-							customAnchor={inputRef}
-							trapFocus={shouldFocusCalendar}
+							class="datepicker-sheet"
 							onOpenAutoFocus={handleOpenAutoFocus}
 							onCloseAutoFocus={handleCloseAutoFocus}
 							onInteractOutside={handleInteractOutside}
 						>
 							{@render Calendar()}
-						</DatePicker.Content>
-					{/key}
+						</DatePicker.ContentStatic>
+					{:else}
+						<!-- bits-ui reads trapFocus only on mount: mount again when a click or Alt+↓ switches it -->
+						{#key shouldFocusCalendar}
+							<DatePicker.Content
+								bind:ref={contentRef}
+								sideOffset={6}
+								customAnchor={inputRef}
+								trapFocus={shouldFocusCalendar}
+								onOpenAutoFocus={handleOpenAutoFocus}
+								onCloseAutoFocus={handleCloseAutoFocus}
+								onInteractOutside={handleInteractOutside}
+							>
+								{@render Calendar()}
+							</DatePicker.Content>
+						{/key}
+					{/if}
+				</div>
+			</DatePicker.Portal>
+		</DatePicker.Root>
+	{:else}
+		<button
+			type="button"
+			class="datepicker-face"
+			onpointerenter={handleFacePointerEnter}
+			onpointerdown={handleFacePointerDown}
+			onfocus={handleFaceFocus}
+			onclick={() => activate({ digit: 0 })}
+		>
+			<span class="visually-hidden">{label}</span>
+			{#each faceDigits as digits, index (index)}
+				{#if index > 0}
+					<span>.</span>
 				{/if}
-			</div>
-		</DatePicker.Portal>
-	</DatePicker.Root>
+				<span data-face-digit={index}>{digits}</span>
+			{/each}
+		</button>
+	{/if}
 </div>
 
 <style>
 	.datepicker {
 		display: contents;
 
-		:global {
-			/* Inter's digits differ in width: tabular ones keep every date and its icon in line */
-			[data-date-field-input] {
-				display: flex;
-				align-items: center;
-				padding-inline: var(--space-4);
-				border-radius: var(--radius-4);
-				font-variant-numeric: tabular-nums;
-				/* The rim its row asks for (TableBody). A segment is as tall as the field: with focus
-				   inside, the edge would cover its ring */
-				box-shadow: var(--field-rim, none);
+		/* Inter's digits differ in width: tabular ones keep every date and its icon in line */
+		& :global([data-date-field-input]),
+		& .datepicker-face {
+			display: flex;
+			align-items: center;
+			padding-inline: var(--space-4);
+			border-radius: var(--radius-4);
+			font-variant-numeric: tabular-nums;
+			/* The rim its row asks for (TableBody). A segment is as tall as the field: with focus
+			   inside, the edge would cover its ring */
+			box-shadow: var(--field-rim, none);
 
-				&:not(:focus-within) {
-					outline: var(--field-edge, none);
-				}
-			}
-
-			[data-date-field-segment] {
-				border-radius: var(--radius-4);
+			&:not(:focus-within) {
+				outline: var(--field-edge, none);
 			}
 		}
+
+		& :global([data-date-field-segment]) {
+			border-radius: var(--radius-4);
+		}
+	}
+
+	/* The digits of the field it stands for, not a key: as wide as the field, which fills the cell */
+	.datepicker-face {
+		width: 100%;
+		cursor: auto;
 	}
 
 	.datepicker-content {

@@ -1,6 +1,7 @@
 import type { PGliteWithLive } from '@electric-sql/pglite/live';
 import type { query, sql } from '@electric-sql/pglite/template';
 import { createSubscriber } from 'svelte/reactivity';
+import { reuseUnchangedRows } from '$lib/utils';
 
 // Built with the `query` template tag of '@electric-sql/pglite/template', which binds values as
 // parameters and escapes `identifier`s, so a live query is never put together from strings
@@ -24,15 +25,16 @@ export const startLiveQuery = <TResult>(
 	return () => live.then((res) => res.unsubscribe()).catch(() => undefined);
 };
 
-export class LiveDB<TResult> {
+export class LiveDB<TResult extends object> {
 	#data: TResult[] = [];
 	#hasResult = false;
 	#subscribe;
 
-	constructor(db: PGliteWithLive, liveQuery: TLiveQuery) {
+	// With a `key`, a row that has not changed keeps its object: a large table re-renders one row
+	constructor(db: PGliteWithLive, liveQuery: TLiveQuery, { key }: { key?: keyof TResult } = {}) {
 		this.#subscribe = createSubscriber((update) => {
 			const stop = startLiveQuery<TResult>(db, liveQuery, (rows) => {
-				this.#data = rows;
+				this.#data = key === undefined ? rows : reuseUnchangedRows(this.#data, rows, key);
 				this.#hasResult = true;
 				update();
 			});

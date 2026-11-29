@@ -12,6 +12,7 @@ export * from './maxChars';
 export * from './observableValue';
 export * from './parseDateText';
 export * from './parseDecimalText';
+export * from './reuseUnchangedRows';
 export * from './stepNumber';
 export * from './styleObjectToString';
 export * from './throttle';

@@ -44,7 +44,7 @@
 				previousDBLive = tableDBLive;
 			}
 
-			tableDBLive = new LiveDB<TTableData>(dbStore.db, nextQuery);
+			tableDBLive = new LiveDB<TTableData>(dbStore.db, nextQuery, { key: 'id' });
 		});
 	});
 

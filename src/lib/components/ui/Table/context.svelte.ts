@@ -6,6 +6,7 @@ import type {
 } from './types';
 import { getContext, setContext } from 'svelte';
 import type { TableFocus } from './focus.svelte';
+import { VirtualRows } from './virtualRows.svelte';
 
 class TableStore<TTableData extends IBaseTableData> {
 	columns: ITableProps<TTableData>['columns'];
@@ -15,7 +16,13 @@ class TableStore<TTableData extends IBaseTableData> {
 	focus: TableFocus;
 	sort: ITableProps<TTableData>['sort'];
 	onSortChange: ITableProps<TTableData>['onSortChange'];
+	virtualRows: VirtualRows<TTableData>;
+	// Every row for screen readers, also those VirtualRows does not render: the header, the records
+	// and the expanded rows of the open ones
+	ariaRowCount: number;
 	#rowsById: Map<string, TTableData>;
+	// The positions of the open records in the data, in order
+	#openIndexes: number[];
 
 	constructor(propsFn: () => ITablePropsWithExpandable<TTableData>) {
 		this.columns = $derived(propsFn().columns);
@@ -26,6 +33,24 @@ class TableStore<TTableData extends IBaseTableData> {
 		this.focus = $derived(propsFn().focus);
 		this.sort = $derived(propsFn().sort);
 		this.onSortChange = $derived(propsFn().onSortChange);
+		this.virtualRows = new VirtualRows(() => this.data);
+		this.#openIndexes = $derived(
+			Object.keys(this.expandedRows)
+				.filter((rowId) => this.expandedRows[rowId])
+				.map((rowId) => this.data.findIndex((row) => row.id === rowId))
+				.filter((index) => index >= 0)
+				.sort((a, b) => a - b)
+		);
+		this.ariaRowCount = $derived(
+			1 + this.data.length + this.#openIndexes.length * this.expandableRowsColumns.length
+		);
+	}
+
+	// The `aria-rowindex` of the row of the record at `index` in the data; its expanded rows follow
+	getAriaRowIndex(index: number): number {
+		const openBefore = this.#openIndexes.filter((openIndex) => openIndex < index).length;
+
+		return 2 + index + openBefore * this.expandableRowsColumns.length;
 	}
 
 	expandRow(rowId: string) {

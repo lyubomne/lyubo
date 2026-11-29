@@ -30,19 +30,34 @@
 	{/if}
 {/snippet}
 
-<tbody>
-	{#each tableContext.data as dataItem (dataItem.id)}
-		<tr class={[tableContext.expandedRows[dataItem.id] && 'expanded']}>
+{#snippet Space(height: number)}
+	<tbody class="table-space" aria-hidden="true">
+		<tr>
+			<td colspan={tableContext.columns.length || 1} style:height="{height}px"></td>
+		</tr>
+	</tbody>
+{/snippet}
+
+<!-- Only the records in and near the view (VirtualRows): the space stands in for the others -->
+{@render Space(tableContext.virtualRows.spaceBefore)}
+{#each tableContext.virtualRows.rows as dataItem, position (dataItem.id)}
+	{@const isExpanded = tableContext.expandedRows[dataItem.id]}
+	{@const ariaRowIndex = tableContext.getAriaRowIndex(tableContext.virtualRows.start + position)}
+	<tbody
+		class={['table-record', isExpanded && 'open']}
+		data-row-id={dataItem.id}
+		{@attach tableContext.virtualRows.record(dataItem.id)}
+	>
+		<tr class={[isExpanded && 'expanded']} aria-rowindex={ariaRowIndex}>
 			{#each tableContext.columns as column (column.name)}
 				<td style={styleObjectToString(column.style)}>
 					{@render TableCell(column, dataItem)}
 				</td>
 			{/each}
 		</tr>
-		<!-- TODO: Potentially we should separate the whole item row if it is expanded -->
-		{#if tableContext.expandedRows[dataItem.id]}
+		{#if isExpanded}
 			{#each tableContext.expandableRowsColumns as expandableRow, rowIndex (rowIndex)}
-				<tr class="expandable-row">
+				<tr class="expandable-row" aria-rowindex={ariaRowIndex + 1 + rowIndex}>
 					{#each expandableRow as expandableColumn, index (expandableColumn?.name ?? index)}
 						{#if expandableColumn}
 							<td
@@ -56,8 +71,9 @@
 				</tr>
 			{/each}
 		{/if}
-	{/each}
-</tbody>
+	</tbody>
+{/each}
+{@render Space(tableContext.virtualRows.spaceAfter)}
 
 <style>
 	td {
@@ -90,8 +106,12 @@
 	}
 
 	/* Under the header or under another open record, the line above is already there */
-	tr.expanded:not(:first-child, .expandable-row + *) {
+	.table-record.open:not(.table-space + *, .open + *) > tr.expanded {
 		box-shadow: inset 0 1px 0 0 var(--color-shadow-1);
+	}
+
+	.table-space td {
+		padding: 0;
 	}
 
 	tr.expandable-row:not(:has(+ .expandable-row)) {

@@ -9,6 +9,11 @@ export class TableFocus {
 		this.#request = { rowId, column };
 	}
 
+	// The row a request waits for: a table that renders only some of its rows brings it into them
+	get rowId(): string | undefined {
+		return this.#request?.rowId;
+	}
+
 	// True once, for the field the request is for
 	take(rowId: string, column: string): boolean {
 		const isRequested = this.#request?.rowId === rowId && this.#request.column === column;

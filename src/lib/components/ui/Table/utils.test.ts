@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ITableColumns, ITableExpandableColumnConfig } from './types';
-import { getNextSort, prepareColumns } from './utils';
+import { findRowAt, getNextSort, getScrollShift, getTypicalHeight, prepareColumns } from './utils';
 
 interface IRow {
 	id: string;
@@ -99,5 +99,66 @@ describe('getNextSort', () => {
 		}
 	])('cycles the column of $name', ({ sort, expected }) => {
 		expect(getNextSort(sort, 'name')).toEqual(expected);
+	});
+});
+
+describe('findRowAt', () => {
+	// Three rows: 0–40, 40–90, 90–130
+	const offsets = [0, 40, 90, 130];
+
+	it.each([
+		[0, 0],
+		[39.5, 0],
+		[40, 1],
+		[89, 1],
+		[90, 2],
+		[129, 2]
+	])('finds the row at %s px', (y, row) => {
+		expect(findRowAt(offsets, y)).toBe(row);
+	});
+
+	it('returns the first row above the rows and the last below them', () => {
+		expect(findRowAt(offsets, -100)).toBe(0);
+		expect(findRowAt(offsets, 500)).toBe(2);
+	});
+
+	it('returns 0 when there are no rows', () => {
+		expect(findRowAt([0], 10)).toBe(0);
+	});
+});
+
+describe('getTypicalHeight', () => {
+	it('returns the most common height, not the mean', () => {
+		expect(getTypicalHeight([40, 50, 40, 40, 50])).toBe(40);
+	});
+
+	it('takes the first of equally common heights', () => {
+		expect(getTypicalHeight([50, 40])).toBe(50);
+	});
+
+	it('returns undefined for no heights', () => {
+		expect(getTypicalHeight([])).toBeUndefined();
+	});
+});
+
+describe('getScrollShift', () => {
+	it('adds the change of a record wholly above the view', () => {
+		expect(getScrollShift([{ top: 100, previousHeight: 40, height: 50 }], 140)).toBe(10);
+		expect(getScrollShift([{ top: 100, previousHeight: 50, height: 40 }], 500)).toBe(-10);
+	});
+
+	it('leaves out a record that reaches into the view or lies below its top', () => {
+		expect(getScrollShift([{ top: 100, previousHeight: 40, height: 50 }], 139)).toBe(0);
+		expect(getScrollShift([{ top: 200, previousHeight: 40, height: 50 }], 100)).toBe(0);
+	});
+
+	it('sums the changes of several records', () => {
+		const resizes = [
+			{ top: 0, previousHeight: 40, height: 50 },
+			{ top: 40, previousHeight: 40, height: 44 },
+			{ top: 400, previousHeight: 40, height: 50 }
+		];
+
+		expect(getScrollShift(resizes, 200)).toBe(14);
 	});
 });

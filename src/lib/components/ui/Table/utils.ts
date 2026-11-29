@@ -89,3 +89,55 @@ export const getNextSort = (
 
 	return sort.direction === 'asc' ? { column, direction: 'desc' } : null;
 };
+
+/*
+ * The row at `y` px from the top of the rows. `offsets` holds the top of every row and, last, the
+ * bottom of the rows (n + 1 values). Above the rows it is the first row, below them the last.
+ */
+export const findRowAt = (offsets: ArrayLike<number>, y: number): number => {
+	let low = 0;
+	let high = offsets.length - 2;
+
+	while (low < high) {
+		const middle = (low + high) >> 1;
+
+		if (offsets[middle + 1] > y) {
+			high = middle;
+		} else {
+			low = middle + 1;
+		}
+	}
+
+	return Math.max(low, 0);
+};
+
+// The height most of `heights` have, so an estimate matches the common rows exactly
+export const getTypicalHeight = (heights: number[]): number | undefined => {
+	const counts = new Map<number, number>();
+	let typical: number | undefined;
+
+	for (const height of heights) {
+		const count = (counts.get(height) ?? 0) + 1;
+		counts.set(height, count);
+
+		if (typical === undefined || count > (counts.get(typical) ?? 0)) {
+			typical = height;
+		}
+	}
+
+	return typical;
+};
+
+/*
+ * How far to scroll when records change height, so the rows in view stay in place: by the change of
+ * every record that lies wholly above the view. `top` and `scrollTop` count from the top of the rows.
+ */
+export const getScrollShift = (
+	resizes: { top: number; previousHeight: number; height: number }[],
+	scrollTop: number
+): number =>
+	resizes.reduce(
+		(shift, { top, previousHeight, height }) =>
+			top + previousHeight <= scrollTop ? shift + height - previousHeight : shift,
+		0
+	);
