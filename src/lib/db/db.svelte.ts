@@ -33,7 +33,10 @@ class DBStore {
 			extensions: {
 				live
 			},
-			parsers: PGLITE_PARSERS
+			parsers: PGLITE_PARSERS,
+			// IndexedDB stores changed files whole (a write flushes a 16 MB WAL segment, ~100 ms):
+			// answer first, flush after. A write in the moment before the tab closes can be lost
+			relaxedDurability: true
 		});
 
 		await applyLocalSchema(pglite);
