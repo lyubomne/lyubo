@@ -9,6 +9,7 @@
 
 	const {
 		tableName,
+		label,
 		validationSchema,
 		name,
 		value,
@@ -87,7 +88,6 @@
 	};
 </script>
 
-<!-- TODO: Add aria-labelledby -->
 <div class="data-input">
 	<Input
 		bind:value={() => text.value, setText}
@@ -101,6 +101,7 @@
 		onblur={commit}
 		inputmode={type === 'number' ? 'decimal' : undefined}
 		autocomplete="off"
+		aria-label={label}
 		{handleKeyDown}
 		{type}
 		{...restProps}

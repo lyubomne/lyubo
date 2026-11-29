@@ -11,7 +11,7 @@
 	import { focusNextField } from '$lib/browser';
 	import type { IDatePickerProps } from './types';
 
-	const { value, onValueChange, onCommit }: IDatePickerProps = $props();
+	const { value, label, onValueChange, onCommit }: IDatePickerProps = $props();
 
 	const dateValue = $derived(parseDate(value));
 	let isOpen = $state(false);
@@ -190,6 +190,8 @@
 		locale="en-GB"
 		bind:open={isOpen}
 	>
+		<!-- Names the digits for screen readers: a field in a table cell shows no label -->
+		<DatePicker.Label class="visually-hidden">{label}</DatePicker.Label>
 		<DatePicker.Input
 			bind:ref={inputRef}
 			onpointerdown={() => open(false)}

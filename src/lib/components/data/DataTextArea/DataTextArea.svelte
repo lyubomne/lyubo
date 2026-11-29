@@ -9,6 +9,7 @@
 
 	const {
 		tableName,
+		label,
 		validationSchema,
 		name,
 		value,
@@ -71,6 +72,7 @@
 		onblur={commit}
 		onkeydown={handleKeyDown}
 		autocomplete="off"
+		aria-label={label}
 		{...restProps}
 	/>
 </div>

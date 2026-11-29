@@ -93,7 +93,7 @@
 	--color-surface: oklch(0.9702 0 0);
 	--color-body: var(--color-surface);
 	--color-dot: oklch(0.693 0 0);
-	--color-unaccent-1: oklch(0.5795 0 0);
+	--color-unaccent-1: oklch(0.54 0 0);
 	--color-unaccent-2: oklch(0.7826 0 0);
 	--color-shadow-1: oklch(0.8172 0 0);
 	--color-shadow-2: oklch(0.7476 0 0);
@@ -107,7 +107,7 @@
 	--color-surface: oklch(0.975 0.005 85);
 	--color-body: var(--color-surface);
 	--color-dot: oklch(0.7 0.015 75);
-	--color-unaccent-1: oklch(0.56 0.012 70);
+	--color-unaccent-1: oklch(0.545 0.012 70);
 	--color-unaccent-2: oklch(0.78 0.01 75);
 	--color-shadow-1: oklch(0.83 0.012 75);
 	--color-shadow-2: oklch(0.75 0.015 70);
@@ -135,7 +135,7 @@
 	--color-surface: oklch(0.975 0.004 90);
 	--color-body: oklch(0.885 0.007 85);
 	--color-dot: oklch(0.55 0.01 75);
-	--color-unaccent-1: oklch(0.5 0.01 75);
+	--color-unaccent-1: oklch(0.48 0.01 75);
 	--color-unaccent-2: oklch(0.74 0.01 80);
 	--color-shadow-1: oklch(0.82 0.01 80);
 	--color-shadow-2: oklch(0.7 0.014 75);
@@ -149,7 +149,7 @@
 	--color-surface: oklch(0.972 0.004 245);
 	--color-body: var(--color-surface);
 	--color-dot: oklch(0.68 0.014 245);
-	--color-unaccent-1: oklch(0.55 0.012 245);
+	--color-unaccent-1: oklch(0.54 0.012 245);
 	--color-unaccent-2: oklch(0.78 0.01 245);
 	--color-shadow-1: oklch(0.83 0.01 245);
 	--color-shadow-2: oklch(0.74 0.014 245);
@@ -229,6 +229,12 @@ button {
 input,
 textarea {
 	cursor: text;
+
+	/* The browser's grey is below 4.5:1 on the light cases */
+	&::placeholder {
+		color: var(--color-unaccent-1);
+		opacity: 1;
+	}
 }
 
 /* A field draws `--field-rim` and `--field-edge` (Input, TextArea, DatePicker); an invalid one

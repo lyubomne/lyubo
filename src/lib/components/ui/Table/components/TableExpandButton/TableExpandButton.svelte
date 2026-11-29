@@ -11,4 +11,10 @@
 	};
 </script>
 
-<IconButton icon={VerticalDotsSmallIcon} onclick={expand} aria-label="expand" title="expand" />
+<IconButton
+	icon={VerticalDotsSmallIcon}
+	onclick={expand}
+	aria-label="Details"
+	aria-expanded={Boolean(tableContext.expandedRows[rowId])}
+	title="Details"
+/>

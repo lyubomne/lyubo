@@ -6,6 +6,8 @@ export interface IDataTableProps<TTableData extends IBaseTableData> {
 	columns: ITableColumns<TTableData>[];
 	// Table or view to read
 	name: string;
+	// The accessible name of the table
+	label: string;
 	// Only rows whose columns equal these values
 	filter?: Partial<TTableData>;
 	// Only rows that match all these conditions as well

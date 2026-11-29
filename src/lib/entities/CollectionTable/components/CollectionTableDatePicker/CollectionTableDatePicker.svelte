@@ -26,6 +26,7 @@
 
 <DatePicker
 	value={date.value}
+	label="Rated on"
 	onValueChange={(newValue) => (date.value = newValue)}
 	onCommit={commit}
 />

@@ -31,6 +31,7 @@
 <form class="tags-editor-new-item" onsubmit={handleNewTagSubmit}>
 	<Input
 		name="new-tag"
+		aria-label="New tag"
 		placeholder="Add a new tag"
 		maxlength={ColumnLimits.tags.name}
 		{error}

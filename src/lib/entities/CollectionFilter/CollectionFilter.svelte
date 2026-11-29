@@ -168,10 +168,6 @@
 		box-shadow: var(--shadow-key-pressed);
 		font-size: var(--font-14);
 
-		&::placeholder {
-			color: var(--color-unaccent-1);
-		}
-
 		/* Chrome's clear key is blue */
 		&::-webkit-search-cancel-button {
 			filter: grayscale(1);

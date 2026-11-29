@@ -9,6 +9,8 @@ export interface IDataInputBaseProps {
 
 export interface IDataInputSnippetRendererProps {
 	tableName: string;
+	// The accessible name: a field in a table cell has no label element
+	label: string;
 	validationSchema?: ZodObject;
 	type?: 'text' | 'number';
 	placeholder?: string;

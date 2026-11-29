@@ -21,4 +21,4 @@
 	};
 </script>
 
-<IconButton title="remove" {...restProps} icon={TrashIcon} onclick={remove} aria-label="remove" />
+<IconButton title="Remove" aria-label="Remove" {...restProps} icon={TrashIcon} onclick={remove} />

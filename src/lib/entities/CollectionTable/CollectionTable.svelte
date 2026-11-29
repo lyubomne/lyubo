@@ -27,6 +27,7 @@
 			name: 'review',
 			title: null,
 			...createDataTextAreaRenderer({
+				label: 'Review',
 				validationSchema,
 				placeholder: 'Enter review',
 				maxlength: ColumnLimits.lyubo.review,
@@ -49,6 +50,7 @@
 			sortable: true,
 			title: 'Name',
 			...createCollectionTableNameRenderer({
+				label: 'Name',
 				validationSchema,
 				placeholder: 'Enter name',
 				maxlength: ColumnLimits.lyubo.name,
@@ -64,6 +66,7 @@
 			sortable: true,
 			title: 'Rating',
 			...createDataInputRenderer({
+				label: 'Rating',
 				validationSchema,
 				type: 'number',
 				arrowSteps: { step: 1, shiftStep: 0.1, ...RatingRange },
@@ -157,6 +160,7 @@
 <DataTable
 	{columns}
 	name="lyubo_with_tags"
+	label="Records"
 	filter={{ collection_id: collectionId }}
 	{where}
 	{sort}

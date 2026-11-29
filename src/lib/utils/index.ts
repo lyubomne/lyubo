@@ -3,6 +3,7 @@ export * from './escapeLikePattern';
 export * from './formatDecimal';
 export * from './getFirstLine';
 export * from './getNestedValues';
+export * from './getRovingIndex';
 export * from './getValidationMessage';
 export * from './isBelowBreakpoint';
 export * from './isLessThanCurrentBreakpoint';

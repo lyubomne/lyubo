@@ -13,6 +13,7 @@
 		type ICollectionSummary
 	} from '$lib/entities/CollectionPanel';
 	import { NewCollectionSlot } from '$lib/entities/NewCollectionSlot';
+	import { getRovingIndex } from '$lib/utils';
 
 	let collectionsDBLive: TNillable<LiveDB<ICollectionSummary>> = $state();
 	const dbStore = getDB();
@@ -87,6 +88,27 @@
 			?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 	});
 
+	// The preset keys are one Tab stop: it lands on the first key in view, ←/→ move from there
+	let focusedTab = $state<number | null>(null);
+	const tabStop = $derived(Math.min(focusedTab ?? visiblePanels[0] ?? 0, collections.length - 1));
+
+	const handleTabKeyDown = (e: KeyboardEvent, index: number) => {
+		const nextIndex = getRovingIndex({ key: e.key, index, count: collections.length });
+
+		if (nextIndex === undefined) {
+			return;
+		}
+
+		e.preventDefault();
+		tabsElement?.querySelectorAll('button')[nextIndex]?.focus();
+	};
+
+	const handleTabsFocusOut = (e: FocusEvent) => {
+		if (!tabsElement?.contains(e.relatedTarget as Node | null)) {
+			focusedTab = null;
+		}
+	};
+
 	const showPanel = (index: number) => {
 		getPanels()[index]?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
 	};
@@ -113,16 +135,25 @@
 	{:else}
 		<div class="collections">
 			<div class="collections-bar">
-				<nav class="collections-tabs" aria-label="Collections" bind:this={tabsElement}>
+				<div
+					class="collections-tabs"
+					role="toolbar"
+					aria-label="Collections"
+					bind:this={tabsElement}
+					onfocusout={handleTabsFocusOut}
+				>
 					{#each collections as collection, index (collection.id)}
 						<Button
 							aria-current={visiblePanels.includes(index) ? 'true' : undefined}
+							tabindex={index === tabStop ? 0 : -1}
 							onclick={() => showPanel(index)}
+							onfocus={() => (focusedTab = index)}
+							onkeydown={(e) => handleTabKeyDown(e, index)}
 						>
 							<span class="collections-tab-label">{collection.name || UNTITLED_COLLECTION}</span>
 						</Button>
 					{/each}
-				</nav>
+				</div>
 				<Button
 					icon={PlusIcon}
 					iconPosition="start"

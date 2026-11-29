@@ -89,7 +89,7 @@
 				value={collection.name}
 				{validationSchema}
 				placeholder={UNTITLED_COLLECTION}
-				aria-label="Collection name"
+				label="Collection name"
 				maxlength={ColumnLimits.collections.name}
 			/>
 		</div>

@@ -7,7 +7,8 @@
 	import { throttle } from '$lib/utils';
 	import { TableFocus } from './focus.svelte';
 
-	const { columns, data, empty, focus, sort, onSortChange }: ITableProps<TTableData> = $props();
+	const { columns, data, label, empty, focus, sort, onSortChange }: ITableProps<TTableData> =
+		$props();
 
 	const ownFocus = new TableFocus();
 
@@ -30,7 +31,7 @@
 
 <div class="table" bind:clientWidth={null, setWidth}>
 	<div class="table-scroll-container">
-		<table>
+		<table aria-label={label}>
 			<TableHead />
 			<TableBody />
 			{#if empty && data.length === 0}

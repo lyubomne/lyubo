@@ -7,8 +7,20 @@
 </script>
 
 <div class="tags-editor-item">
-	<DataInput value={tag.name} name="name" rowId={tag.id} tableName="tags" {validationSchema} />
-	<DataRemoveButton rowId={tag.id} tableName="tags" />
+	<DataInput
+		value={tag.name}
+		name="name"
+		label="Tag"
+		rowId={tag.id}
+		tableName="tags"
+		{validationSchema}
+	/>
+	<DataRemoveButton
+		rowId={tag.id}
+		tableName="tags"
+		aria-label={`Remove ${tag.name}`}
+		title="Remove"
+	/>
 </div>
 
 <style>

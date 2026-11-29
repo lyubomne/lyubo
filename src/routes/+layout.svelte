@@ -24,7 +24,7 @@
 	});
 </script>
 
-<div class="main">
+<main class="main">
 	<!-- The error page needs no database: it shows also while PGlite loads or when it fails -->
 	{#if page.error || dbStore?.db}
 		{@render children()}
@@ -36,7 +36,7 @@
 			<Button onclick={() => location.reload()}>Reload</Button>
 		</ErrorPanel>
 	{/if}
-</div>
+</main>
 
 <Notices />
 

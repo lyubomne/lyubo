@@ -9,6 +9,7 @@
 	const {
 		columns,
 		name,
+		label,
 		filter = {},
 		where,
 		sort,
@@ -56,6 +57,7 @@
 {#if shownDBLive}
 	<Table
 		{columns}
+		{label}
 		data={shownDBLive.data}
 		empty={shownDBLive.hasResult ? empty : undefined}
 		{focus}

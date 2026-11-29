@@ -60,6 +60,8 @@ export interface ITableSort {
 export interface ITableProps<TTableData extends IBaseTableData> {
 	columns: ITableColumns<TTableData>[];
 	data: TTableData[];
+	// The accessible name of the table
+	label: string;
 	// Shown in one row under the header while there is no data
 	empty?: Snippet;
 	// Lets the owner focus a field of a row, also one that is not rendered yet
@@ -77,7 +79,7 @@ export type ITableExpandableRowColumns<TTableData extends IBaseTableData> =
 
 export type ITablePropsWithExpandable<TTableData extends IBaseTableData> = Omit<
 	ITableProps<TTableData>,
-	'focus'
+	'focus' | 'label'
 > & {
 	expandableRowsColumns: ITableExpandableRowColumns<TTableData>[];
 	focus: TableFocus;

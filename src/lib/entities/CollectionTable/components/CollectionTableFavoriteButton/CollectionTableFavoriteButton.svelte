@@ -29,9 +29,9 @@
 	<IconButton
 		icon={HeartIcon}
 		onclick={commit}
-		aria-label="favorite"
+		aria-label="Favorite"
 		aria-pressed={isFavorite.value}
-		title={isFavorite.value ? 'unfavorite' : 'favorite'}
+		title="Favorite"
 	/>
 </div>
 

@@ -4,7 +4,7 @@
 	const { icon: IconComponent, class: className, label, ...restProps }: IIconButtonProps = $props();
 </script>
 
-<button class={['icon-button', className]} {...restProps}>
+<button type="button" class={['icon-button', className]} {...restProps}>
 	{#if label}
 		{label}
 	{/if}
