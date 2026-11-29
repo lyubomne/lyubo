@@ -1,6 +1,7 @@
 <script lang="ts">
 	import '../app.css';
-	import { Notices, setNotices } from '$lib/components/ui';
+	import { page } from '$app/state';
+	import { Button, ErrorPanel, Notices, setNotices } from '$lib/components/ui';
 	import { setDB } from '$lib/db';
 	import { onMount } from 'svelte';
 
@@ -11,16 +12,29 @@
 		onRollback: () => notices.add('The server refused a change. Edits not yet sent were undone.')
 	});
 
+	let hasLoadFailed = $state(false);
+
 	onMount(() => {
-		void dbStore.loadPGlite();
+		dbStore.loadPGlite().catch((err: unknown) => {
+			console.error(err);
+			hasLoadFailed = true;
+		});
 
 		return () => void dbStore.stop();
 	});
 </script>
 
 <div class="main">
-	{#if dbStore?.db}
+	<!-- The error page needs no database: it shows also while PGlite loads or when it fails -->
+	{#if page.error || dbStore?.db}
 		{@render children()}
+	{:else if hasLoadFailed}
+		<ErrorPanel
+			title="Could not open your collections"
+			message="The database on this device did not start. Reload the page to try again."
+		>
+			<Button onclick={() => location.reload()}>Reload</Button>
+		</ErrorPanel>
 	{/if}
 </div>
 

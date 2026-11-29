@@ -1,5 +1,6 @@
 export * from './Buttons';
 export * from './DatePicker';
+export * from './ErrorPanel';
 export * from './FieldError';
 export * from './Icons';
 export * from './Input';

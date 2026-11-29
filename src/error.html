@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<link rel="icon" href="/favicon.svg" />
+		<title>Something went wrong · Lyubo</title>
+		<!-- Shown when SvelteKit itself fails, so app.css is not there: the values copy the default
+		     (grey) theme and the tokens of src/app.css, and ErrorPanel's layout -->
+		<style>
+			:root {
+				font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+				line-height: 1.5;
+				color-scheme: light;
+				-webkit-font-smoothing: antialiased;
+			}
+
+			@font-face {
+				font-family: Inter;
+				font-style: normal;
+				font-weight: 100 900;
+				font-display: swap;
+				src: url('/fonts/InterVariable.woff2') format('woff2');
+			}
+
+			body {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				box-sizing: border-box;
+				height: 100dvh;
+				margin: 0;
+				padding: calc(0.5rem + env(safe-area-inset-top, 0px))
+					calc(0.5rem + env(safe-area-inset-right, 0px))
+					calc(0.5rem + env(safe-area-inset-bottom, 0px))
+					calc(0.5rem + env(safe-area-inset-left, 0px));
+				background: oklch(0.9401 0 0);
+				color: oklch(0.1913 0 0);
+			}
+
+			body::before {
+				content: '';
+				position: fixed;
+				inset: 0;
+				z-index: -1;
+				background: oklch(0.693 0 0);
+				mask: url('/background.svg');
+				pointer-events: none;
+			}
+
+			.error-panel {
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				gap: 0.5rem;
+				box-sizing: border-box;
+				width: min(100%, 28rem);
+				padding: 1rem;
+				background: oklch(0.9702 0 0);
+				border: 2px solid oklch(1 0 0);
+				border-radius: 24px;
+				box-shadow: 2px 3px 8px -2px oklch(0.7476 0 0);
+				text-align: center;
+			}
+
+			p,
+			h1 {
+				margin: 0;
+			}
+
+			.error-panel-status {
+				font-size: 0.75rem;
+				font-variant-numeric: tabular-nums;
+				color: oklch(0.5795 0 0);
+			}
+
+			h1 {
+				font-size: 1rem;
+				font-weight: 600;
+			}
+
+			.error-panel-message {
+				margin-bottom: 0.5rem;
+				font-size: 0.875rem;
+				color: oklch(0.5795 0 0);
+			}
+
+			/* The Button key, as a link */
+			a {
+				position: relative;
+				display: inline-flex;
+				align-items: center;
+				box-sizing: border-box;
+				height: 2rem;
+				padding-inline: 0.5rem;
+				background: oklch(0.9702 0 0);
+				border: 2px solid oklch(1 0 0);
+				border-radius: 8px;
+				box-shadow:
+					-1px -1px 2px 0 oklch(0.9911 0 0),
+					1px 1px 3px 0 oklch(0.7476 0 0);
+				color: inherit;
+				font-size: 0.875rem;
+				text-decoration: none;
+
+				&:active {
+					box-shadow:
+						inset 1px 1px 3px 0 oklch(0.7476 0 0),
+						inset -1px -1px 2px 0 oklch(0.9911 0 0);
+				}
+
+				&:focus-visible {
+					outline: 2px solid oklch(0.6345 0.1834 39.43);
+					outline-offset: 2px;
+				}
+			}
+
+			/* A 44 px touch area around the 32 px key, measured from inside the border */
+			@media (pointer: coarse) {
+				a::after {
+					content: '';
+					position: absolute;
+					inset: -8px;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<!-- The message of a fatal error is internal: only the status is shown -->
+		<section class="error-panel" aria-labelledby="error-panel-title">
+			<p class="error-panel-status">Error %sveltekit.status%</p>
+			<h1 id="error-panel-title">Something went wrong</h1>
+			<p class="error-panel-message">
+				The app could not start. Your collections are still on this device.
+			</p>
+			<a href="/">Back to collections</a>
+		</section>
+	</body>
+</html>
