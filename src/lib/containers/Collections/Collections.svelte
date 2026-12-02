@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { query } from '@electric-sql/pglite/template';
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import type { TNillable } from '$lib/types';
 	import { waitForElement } from '$lib/browser';
 	import { Button, PlusIcon, SyncIndicator, ThemeMenu, UploadSimpleIcon } from '$lib/components/ui';
@@ -17,6 +17,7 @@
 	import { CollectionImport } from '$lib/entities/CollectionImport';
 	import { NewCollectionSlot } from '$lib/entities/NewCollectionSlot';
 	import { getRovingIndex } from '$lib/utils';
+	import { getVisiblePanels } from './utils';
 
 	let collectionsDBLive: TNillable<LiveDB<ICollectionSummary>> = $state();
 	const dbStore = getDB();
@@ -48,7 +49,7 @@
 	let rackElement = $state<HTMLElement | null>(null);
 	let tabsElement = $state<HTMLElement | null>(null);
 	let rackWidth = $state(0);
-	let visiblePanels = $state<number[]>([]);
+	let visiblePanels = $state.raw<number[]>([]);
 
 	const getPanels = () =>
 		Array.from(rackElement?.querySelectorAll<HTMLElement>(':scope > [data-collection-id]') ?? []);
@@ -58,15 +59,13 @@
 			return;
 		}
 
-		const { scrollLeft, clientWidth } = rackElement;
-
-		// A pixel of slack for fractional scroll positions
-		visiblePanels = getPanels().flatMap((panel, index) =>
-			panel.offsetLeft >= scrollLeft - 1 &&
-			panel.offsetLeft + panel.offsetWidth <= scrollLeft + clientWidth + 1
-				? [index]
-				: []
-		);
+		visiblePanels = getVisiblePanels({
+			panels: getPanels(),
+			scrollLeft: rackElement.scrollLeft,
+			clientWidth: rackElement.clientWidth,
+			// The effect that calls this must not depend on what it writes
+			previous: untrack(() => visiblePanels)
+		});
 	};
 
 	// A moved panel may leave the view: it is shown again once the new order is rendered
@@ -85,7 +84,7 @@
 		updateVisiblePanels();
 	});
 
-	// On a phone the tabs scroll after two rows: keep the pressed one in view
+	// The tabs scroll (sideways on a phone, after two rows on a desktop): keep the pressed one in view
 	$effect(() => {
 		void visiblePanels;
 		tabsElement
@@ -179,18 +178,20 @@
 						</Button>
 					{/each}
 				</div>
-				<Button
-					icon={PlusIcon}
-					iconPosition="start"
-					onclick={() => void addCollection({ db: dbStore.db })}
-				>
-					New collection
-				</Button>
-				{@render ImportButton()}
-				<ThemeMenu />
-				{#if dbStore.syncStatus}
-					<SyncIndicator status={dbStore.syncStatus.current} />
-				{/if}
+				<div class="collections-actions">
+					<Button
+						icon={PlusIcon}
+						iconPosition="start"
+						onclick={() => void addCollection({ db: dbStore.db })}
+					>
+						New collection
+					</Button>
+					{@render ImportButton()}
+					<ThemeMenu />
+					{#if dbStore.syncStatus}
+						<SyncIndicator status={dbStore.syncStatus.current} />
+					{/if}
+				</div>
 			</div>
 
 			<div
@@ -238,14 +239,35 @@
 		border: var(--border-2) solid var(--color-white);
 		border-radius: var(--radius-16);
 		box-shadow: var(--shadow-panel);
+		/* Keys scrolled out of the tabs pass under the rim, round corners included */
+		overflow: clip;
 	}
 
+	/*
+	 * The scroll box takes in the bar's padding, so key shadows, focus rings and the 44 px touch
+	 * areas are not cut, and a key scrolled out ends at the rim, not in the air
+	 */
 	.collections-tabs {
 		display: flex;
 		flex: 1;
 		flex-wrap: wrap;
 		gap: var(--space-8);
 		min-width: 0;
+		/* Two rows and half a third: the cut row says there are more */
+		max-height: calc(2 * var(--size-32) + var(--space-8) + var(--size-16));
+		margin: calc(-1 * var(--space-8));
+		padding: var(--space-8);
+		scroll-padding: var(--space-8);
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scrollbar-width: none;
+	}
+
+	.collections-actions {
+		display: flex;
+		flex: none;
+		align-items: flex-start;
+		gap: var(--space-8);
 	}
 
 	.collections-tab-label {
@@ -298,15 +320,34 @@
 			width: 100%;
 		}
 
+		.collections-bar {
+			flex-direction: column;
+			align-items: stretch;
+		}
+
 		.collections-tabs {
-			max-height: calc(2 * var(--size-32) + var(--space-8));
-			overflow-y: auto;
+			flex-wrap: nowrap;
+			max-height: none;
+			overflow: auto hidden;
+		}
+
+		/* Under 336 px (the narrowest phones) the last keys wrap instead of being cut */
+		.collections-actions {
+			flex-wrap: wrap;
+			justify-content: flex-end;
 		}
 
 		.collections-rack {
 			overflow-x: auto;
 			overflow-y: hidden;
 			scrollbar-width: none;
+		}
+	}
+
+	/* The 44 px touch areas of the two rows must not overlap */
+	@media (width < 40rem) and (pointer: coarse) {
+		.collections-bar {
+			gap: calc(var(--size-44) - var(--size-32));
 		}
 	}
 </style>

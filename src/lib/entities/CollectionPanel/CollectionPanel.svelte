@@ -183,6 +183,11 @@
 			z-index: 20;
 		}
 
+		/* No empty case under a short table */
+		.collection-panel-table :global(.table) {
+			flex: 1 1 auto;
+		}
+
 		/* The last row scrolls out from under the Add key */
 		.collection-panel-table :global(.table-scroll-container) {
 			padding-bottom: var(--space-add-key-clearance);
